@@ -396,7 +396,11 @@ interface RCConfigurationBuilder
 	[Export ("withStoreKitVersion:")]
 	RCConfigurationBuilder WithStoreKitVersion (RCStoreKitVersion version);
 
-	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result("")));
+	// -(RCConfigurationBuilder * _Nonnull)withDeviceIdentifierCollectionMode:(RCDeviceIdentifierCollectionMode * _Nonnull)deviceIdentifierCollectionMode __attribute__((warn_unused_result("")));
+	[Export ("withDeviceIdentifierCollectionMode:")]
+	RCConfigurationBuilder WithDeviceIdentifierCollectionMode (RCDeviceIdentifierCollectionMode deviceIdentifierCollectionMode);
+
+	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result(""))) __attribute__((deprecated("Use with(deviceIdentifierCollectionMode:): .automatic for true, .functional for false")));
 	[Export ("withAutomaticDeviceIdentifierCollectionEnabled:")]
 	RCConfigurationBuilder WithAutomaticDeviceIdentifierCollectionEnabled (bool automaticDeviceIdentifierCollectionEnabled);
 
@@ -416,11 +420,11 @@ interface RCConfigurationBuilder
 	[Export ("withPreferredUILocaleOverride:")]
 	RCConfigurationBuilder WithPreferredUILocaleOverride ([NullAllowed] string preferredUILocaleOverride);
 
+	// -(RCConfigurationBuilder * _Nonnull)withObserverMode:(BOOL)observerMode __attribute__((warn_unused_result(""))) __attribute__((availability(macos, obsoleted=1))) __attribute__((availability(watchos, obsoleted=1))) __attribute__((availability(tvos, obsoleted=1))) __attribute__((availability(ios, obsoleted=1)));
+
 	// -(RCConfigurationBuilder * _Nonnull)withUsesStoreKit2IfAvailable:(BOOL)usesStoreKit2IfAvailable __attribute__((warn_unused_result(""))) __attribute__((deprecated("Use .with(storeKitVersion:) to enable StoreKit 2")));
 	[Export ("withUsesStoreKit2IfAvailable:")]
 	RCConfigurationBuilder WithUsesStoreKit2IfAvailable (bool usesStoreKit2IfAvailable);
-
-	// -(RCConfigurationBuilder * _Nonnull)withObserverMode:(BOOL)observerMode __attribute__((warn_unused_result(""))) __attribute__((availability(macos, obsoleted=1))) __attribute__((availability(watchos, obsoleted=1))) __attribute__((availability(tvos, obsoleted=1))) __attribute__((availability(ios, obsoleted=1)));
 }
 
 
@@ -617,6 +621,27 @@ interface RCDangerousSettings
 	// @property (readonly, nonatomic) NSUInteger hash;
 	[Export ("hash")]
 	nuint Hash { get; }
+}
+
+// @interface RCDeviceIdentifierCollectionMode : NSObject
+[BaseType (typeof(NSObject))]
+[DisableDefaultCtor]
+interface RCDeviceIdentifierCollectionMode
+{
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull automatic;
+	[Static]
+	[Export ("automatic", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Automatic { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull functional;
+	[Static]
+	[Export ("functional", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Functional { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull manualOnly;
+	[Static]
+	[Export ("manualOnly", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode ManualOnly { get; }
 }
 
 
@@ -1296,6 +1321,10 @@ interface RCPurchaseParamsBuilder
 	[Export ("withIntroductoryOfferEligibilityJWS:")]
 	RCPurchaseParamsBuilder WithIntroductoryOfferEligibilityJWS (string introductoryOfferEligibilityJWS);
 
+	// -(instancetype _Nonnull)withSeats:(NSInteger)seats __attribute__((warn_unused_result(""))) __attribute__((availability(visionos, introduced=1.0))) __attribute__((availability(watchos, introduced=9.0))) __attribute__((availability(tvos, introduced=16.0))) __attribute__((availability(macos, introduced=13.0))) __attribute__((availability(ios, introduced=16.0)));
+	[Export ("withSeats:")]
+	RCPurchaseParamsBuilder WithSeats (nint seats);
+
 	// -(RCPurchaseParams * _Nonnull)build __attribute__((warn_unused_result("")));
 	[Export ("build")]
 	RCPurchaseParams Build { get; }
@@ -1463,22 +1492,6 @@ interface RCPurchases
 	[Export ("configureWithAPIKey:appUserID:purchasesAreCompletedBy:storeKitVersion:")]
 	RCPurchases ConfigureWithAPIKey (string apiKey, [NullAllowed] string appUserID, RCPurchasesAreCompletedBy purchasesAreCompletedBy, RCStoreKitVersion storeKitVersion);
 
-	// -(void)getVirtualCurrenciesWithCompletion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
-	[Export ("getVirtualCurrenciesWithCompletion:")]
-	void GetVirtualCurrenciesWithCompletion (Action<RCVirtualCurrencies, NSError> completion);
-
-	// @property (readonly, nonatomic, strong) RCVirtualCurrencies * _Nullable cachedVirtualCurrencies;
-	[NullAllowed, Export ("cachedVirtualCurrencies", ArgumentSemantic.Strong)]
-	RCVirtualCurrencies CachedVirtualCurrencies { get; }
-
-	// -(void)invalidateVirtualCurrenciesCache;
-	[Export ("invalidateVirtualCurrenciesCache")]
-	void InvalidateVirtualCurrenciesCache ();
-
-	// -(void)spendVirtualCurrenciesWithAmounts:(NSDictionary<NSString *,NSNumber *> * _Nonnull)amounts reference:(NSString * _Nullable)reference completion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
-	[Export ("spendVirtualCurrenciesWithAmounts:reference:completion:")]
-	void SpendVirtualCurrenciesWithAmounts (NSDictionary<NSString, NSNumber> amounts, [NullAllowed] string reference, Action<RCVirtualCurrencies, NSError> completion);
-
 	// @property (nonatomic, class) BOOL debugLogsEnabled __attribute__((deprecated("use Purchases.logLevel instead")));
 	[Static]
 	[Export ("debugLogsEnabled")]
@@ -1501,6 +1514,22 @@ interface RCPurchases
 	[Static]
 	[Export ("addAttributionData:fromNetwork:forNetworkUserId:")]
 	void AddAttributionData (NSDictionary<NSString, NSObject> data, RCAttributionNetwork network, [NullAllowed] string networkUserId);
+
+	// -(void)getVirtualCurrenciesWithCompletion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
+	[Export ("getVirtualCurrenciesWithCompletion:")]
+	void GetVirtualCurrenciesWithCompletion (Action<RCVirtualCurrencies, NSError> completion);
+
+	// @property (readonly, nonatomic, strong) RCVirtualCurrencies * _Nullable cachedVirtualCurrencies;
+	[NullAllowed, Export ("cachedVirtualCurrencies", ArgumentSemantic.Strong)]
+	RCVirtualCurrencies CachedVirtualCurrencies { get; }
+
+	// -(void)invalidateVirtualCurrenciesCache;
+	[Export ("invalidateVirtualCurrenciesCache")]
+	void InvalidateVirtualCurrenciesCache ();
+
+	// -(void)spendVirtualCurrenciesWithAmounts:(NSDictionary<NSString *,NSNumber *> * _Nonnull)amounts reference:(NSString * _Nullable)reference completion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
+	[Export ("spendVirtualCurrenciesWithAmounts:reference:completion:")]
+	void SpendVirtualCurrenciesWithAmounts (NSDictionary<NSString, NSNumber> amounts, [NullAllowed] string reference, Action<RCVirtualCurrencies, NSError> completion);
 
 	// @property (readonly, nonatomic, strong) RCPurchasesAuthentication * _Nonnull authentication;
 	[Export ("authentication", ArgumentSemantic.Strong)]
