@@ -396,7 +396,11 @@ interface RCConfigurationBuilder
 	[Export ("withStoreKitVersion:")]
 	RCConfigurationBuilder WithStoreKitVersion (RCStoreKitVersion version);
 
-	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result("")));
+	// -(RCConfigurationBuilder * _Nonnull)withDeviceIdentifierCollectionMode:(RCDeviceIdentifierCollectionMode * _Nonnull)deviceIdentifierCollectionMode __attribute__((warn_unused_result("")));
+	[Export ("withDeviceIdentifierCollectionMode:")]
+	RCConfigurationBuilder WithDeviceIdentifierCollectionMode (RCDeviceIdentifierCollectionMode deviceIdentifierCollectionMode);
+
+	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result(""))) __attribute__((deprecated("Use with(deviceIdentifierCollectionMode:): .automatic for true, .functional for false")));
 	[Export ("withAutomaticDeviceIdentifierCollectionEnabled:")]
 	RCConfigurationBuilder WithAutomaticDeviceIdentifierCollectionEnabled (bool automaticDeviceIdentifierCollectionEnabled);
 
@@ -617,6 +621,27 @@ interface RCDangerousSettings
 	// @property (readonly, nonatomic) NSUInteger hash;
 	[Export ("hash")]
 	nuint Hash { get; }
+}
+
+// @interface RCDeviceIdentifierCollectionMode : NSObject
+[BaseType (typeof(NSObject))]
+[DisableDefaultCtor]
+interface RCDeviceIdentifierCollectionMode
+{
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull automatic;
+	[Static]
+	[Export ("automatic", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Automatic { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull functional;
+	[Static]
+	[Export ("functional", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Functional { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull manualOnly;
+	[Static]
+	[Export ("manualOnly", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode ManualOnly { get; }
 }
 
 
@@ -1295,6 +1320,10 @@ interface RCPurchaseParamsBuilder
 	// -(instancetype _Nonnull)withIntroductoryOfferEligibilityJWS:(NSString * _Nonnull)introductoryOfferEligibilityJWS __attribute__((warn_unused_result(""))) __attribute__((availability(visionos, introduced=2.4))) __attribute__((availability(watchos, introduced=11.4))) __attribute__((availability(tvos, introduced=18.4))) __attribute__((availability(macos, introduced=15.4))) __attribute__((availability(ios, introduced=15.0)));
 	[Export ("withIntroductoryOfferEligibilityJWS:")]
 	RCPurchaseParamsBuilder WithIntroductoryOfferEligibilityJWS (string introductoryOfferEligibilityJWS);
+
+	// -(instancetype _Nonnull)withSeats:(NSInteger)seats __attribute__((warn_unused_result(""))) __attribute__((availability(visionos, introduced=1.0))) __attribute__((availability(watchos, introduced=9.0))) __attribute__((availability(tvos, introduced=16.0))) __attribute__((availability(macos, introduced=13.0))) __attribute__((availability(ios, introduced=16.0)));
+	[Export ("withSeats:")]
+	RCPurchaseParamsBuilder WithSeats (nint seats);
 
 	// -(RCPurchaseParams * _Nonnull)build __attribute__((warn_unused_result("")));
 	[Export ("build")]
@@ -2301,11 +2330,11 @@ interface RCSubscriptionPeriod
 	[Export ("hash")]
 	nuint Hash { get; }
 
+	// @property (readonly, copy, nonatomic) NSString * _Nonnull debugDescription;
+
 	// @property (readonly, nonatomic) NSInteger numberOfUnits __attribute__((availability(macos, unavailable))) __attribute__((availability(watchos, unavailable))) __attribute__((availability(tvos, unavailable))) __attribute__((availability(ios, unavailable)));
 	[Export ("numberOfUnits")]
 	nint NumberOfUnits { get; }
-
-	// @property (readonly, copy, nonatomic) NSString * _Nonnull debugDescription;
 }
 
 
