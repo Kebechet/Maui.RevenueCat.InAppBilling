@@ -11,11 +11,19 @@ namespace Maui.RevenueCat.InAppBilling.Services;
 /// another call therefore decides by a user who is about to change: a second logout gets refused, and a logout during a
 /// login finds nothing to log out.
 /// <para>
-/// A cancelled call gives up its turn although its native operation keeps running, because RevenueCat cannot cancel one.
+/// RevenueCat cannot cancel a call, so cancelling only ends the caller's wait and the call keeps its turn. The delegates
+/// passed in here must therefore not use the caller's token: they would seem finished while RevenueCat still runs.
 /// </para>
 /// </remarks>
-internal sealed class IdentityOperations(ILogger logger)
+internal sealed class IdentityOperations(ILogger logger, TimeSpan? maximumTurnDuration = null)
 {
+    /// <summary>
+    /// How long a call can hold up the next one. RevenueCat may not answer for minutes: on Android it answers a logout
+    /// only once Google Play billing is connected.
+    /// </summary>
+    private static readonly TimeSpan _defaultMaximumTurnDuration = TimeSpan.FromSeconds(30);
+
+    private readonly TimeSpan _maximumTurnDuration = maximumTurnDuration ?? _defaultMaximumTurnDuration;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     internal Task<TLoginResult> Login<TLoginResult>(
@@ -27,12 +35,13 @@ internal sealed class IdentityOperations(ILogger logger)
 
     /// <summary>
     /// Logs the identified user out. When the user is already anonymous, which both native SDKs refuse with
-    /// LogOutAnonymousUserError, it returns the current customer info instead, or null when that cannot be read.
+    /// LogOutAnonymousUserError, it returns the cached customer info instead, or null when nothing is cached.
     /// </summary>
     internal Task<TCustomerInfo?> Logout<TCustomerInfo>(
         Func<bool> isAnonymous,
-        Func<Task<TCustomerInfo>> getCurrentCustomerInfo,
+        Func<Task<TCustomerInfo>> getCachedCustomerInfo,
         Func<Task<TCustomerInfo>> logOutIdentifiedUser,
+        Func<Exception, bool> isAnonymousUserError,
         CancellationToken cancellationToken)
         where TCustomerInfo : class
     {
@@ -40,18 +49,25 @@ internal sealed class IdentityOperations(ILogger logger)
         {
             if (!isAnonymous())
             {
-                return await logOutIdentifiedUser();
+                try
+                {
+                    return await logOutIdentifiedUser();
+                }
+                catch (Exception ex) when (isAnonymousUserError(ex))
+                {
+                    // The user became anonymous after the check, which is what the caller wanted.
+                }
             }
 
             logger.LogDebug("Logout skipped: the RevenueCat user is already anonymous.");
 
             try
             {
-                return await getCurrentCustomerInfo();
+                return await getCachedCustomerInfo();
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
-                logger.LogDebug(ex, "The customer info of the already anonymous user could not be read.");
+                logger.LogDebug(ex, "The customer info of the already anonymous user is not cached.");
                 return null;
             }
         }, cancellationToken);
@@ -62,13 +78,29 @@ internal sealed class IdentityOperations(ILogger logger)
         CancellationToken cancellationToken)
     {
         await _semaphore.WaitAsync(cancellationToken);
-        try
-        {
-            return await identityOperation();
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
+
+        var identityOperationTask = Start(identityOperation);
+        _ = EndTurn(identityOperationTask);
+
+        return await identityOperationTask.WaitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Being async, it turns a synchronous throw into a failed task, so that also ends the turn.
+    /// </summary>
+    private static async Task<TResult> Start<TResult>(Func<Task<TResult>> identityOperation)
+    {
+        return await identityOperation();
+    }
+
+    private async Task EndTurn(Task identityOperationTask)
+    {
+        await identityOperationTask
+            .WaitAsync(_maximumTurnDuration)
+            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        _semaphore.Release();
+
+        // Nobody else awaits a cancelled operation, and error trackers report an unobserved failure as an error.
+        await identityOperationTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 }

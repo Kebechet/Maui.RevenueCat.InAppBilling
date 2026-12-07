@@ -281,7 +281,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         try
         {
             var customerInfo = await _identityOperations.Login(
-                () => Purchases.SharedInstance.LogInAsync(appUserId, cancellationToken),
+                () => Purchases.SharedInstance.LogInAsync(appUserId),
                 cancellationToken);
 
             return new() { Value = customerInfo.ToCustomerInfoDto() };
@@ -297,8 +297,9 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         {
             var customerInfo = await _identityOperations.Logout(
                 IsAnonymous,
-                () => Purchases.SharedInstance.GetCustomerInfoAsync(CustomerInfoFetchPolicy.CachedOrFetched, cancellationToken),
-                () => Purchases.SharedInstance.LogOutAsync(cancellationToken),
+                () => Purchases.SharedInstance.GetCustomerInfoAsync(CustomerInfoFetchPolicy.FromCacheOnly),
+                () => Purchases.SharedInstance.LogOutAsync(),
+                x => MapError(x) == PurchaseErrorStatus.LogOutAnonymousUserError,
                 cancellationToken);
 
             return new() { Value = customerInfo?.ToCustomerInfoDto() };
@@ -336,17 +337,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     }
     private PurchaseErrorStatus LogAndMapError(Exception exception, [CallerMemberName] string operationName = "")
     {
-        var errorStatus = exception switch
-        {
-            // Matched before the code for the same reason as iOS: userCancelled is the
-            // authoritative signal, and a missing PurchasesError or Code would otherwise
-            // degrade a cancellation into UnknownError.
-            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
-            PurchasesErrorException purchasesErrorException =>
-                purchasesErrorException.PurchasesError?.Code?.ToPurchaseErrorStatus() ?? PurchaseErrorStatus.UnknownError,
-            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
-            _ => PurchaseErrorStatus.UnknownError,
-        };
+        var errorStatus = MapError(exception);
 
         if (errorStatus == PurchaseErrorStatus.PurchaseCancelledError)
         {
@@ -358,6 +349,21 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         }
 
         return errorStatus;
+    }
+
+    private static PurchaseErrorStatus MapError(Exception exception)
+    {
+        return exception switch
+        {
+            // Matched before the code for the same reason as iOS: userCancelled is the
+            // authoritative signal, and a missing PurchasesError or Code would otherwise
+            // degrade a cancellation into UnknownError.
+            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
+            PurchasesErrorException purchasesErrorException =>
+                purchasesErrorException.PurchasesError?.Code?.ToPurchaseErrorStatus() ?? PurchaseErrorStatus.UnknownError,
+            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
+            _ => PurchaseErrorStatus.UnknownError,
+        };
     }
 
 

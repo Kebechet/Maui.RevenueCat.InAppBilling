@@ -263,7 +263,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         try
         {
             var loginResult = await _identityOperations.Login(
-                () => Purchases.SharedPurchases.LoginAsync(appUserId, cancellationToken),
+                () => Purchases.SharedPurchases.LoginAsync(appUserId),
                 cancellationToken);
             var customerInfo = loginResult.CustomerInfo;
 
@@ -280,8 +280,9 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         {
             var customerInfo = await _identityOperations.Logout(
                 IsAnonymous,
-                () => Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.CachedOrFetched, cancellationToken),
-                () => Purchases.SharedPurchases.LogOutAsync(cancellationToken),
+                () => Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.FromCacheOnly),
+                () => Purchases.SharedPurchases.LogOutAsync(),
+                x => MapError(x) == PurchaseErrorStatus.LogOutAnonymousUserError,
                 cancellationToken);
 
             return new() { Value = customerInfo?.ToCustomerInfoDto() };
@@ -319,17 +320,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     }
     private PurchaseErrorStatus LogAndMapError(Exception exception, [CallerMemberName] string operationName = "")
     {
-        var errorStatus = exception switch
-        {
-            // StoreKit reports a user cancellation with userCancelled set and, in that case, no
-            // NSError. The exception constructor only reads PurchasesErrorCode off a non-null
-            // NSError, so it stays at its default 0 - which is RCPurchasesErrorCode.UnknownError.
-            // UserCancelled is the authoritative signal, so it has to be matched before the code.
-            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
-            PurchasesErrorException purchasesErrorException => purchasesErrorException.PurchasesErrorCode.ToPurchaseErrorStatus(),
-            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
-            _ => PurchaseErrorStatus.UnknownError,
-        };
+        var errorStatus = MapError(exception);
 
         if (errorStatus == PurchaseErrorStatus.PurchaseCancelledError)
         {
@@ -341,6 +332,21 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         }
 
         return errorStatus;
+    }
+
+    private static PurchaseErrorStatus MapError(Exception exception)
+    {
+        return exception switch
+        {
+            // StoreKit reports a user cancellation with userCancelled set and, in that case, no
+            // NSError. The exception constructor only reads PurchasesErrorCode off a non-null
+            // NSError, so it stays at its default 0 - which is RCPurchasesErrorCode.UnknownError.
+            // UserCancelled is the authoritative signal, so it has to be matched before the code.
+            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
+            PurchasesErrorException purchasesErrorException => purchasesErrorException.PurchasesErrorCode.ToPurchaseErrorStatus(),
+            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
+            _ => PurchaseErrorStatus.UnknownError,
+        };
     }
 
 
