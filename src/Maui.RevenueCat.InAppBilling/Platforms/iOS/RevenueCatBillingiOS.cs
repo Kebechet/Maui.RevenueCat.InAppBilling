@@ -262,7 +262,9 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         try
         {
-            var loginResult = await Purchases.SharedPurchases.LoginAsync(appUserId, cancellationToken);
+            var loginResult = await _identityOperations.Login(
+                () => Purchases.SharedPurchases.LoginAsync(appUserId, cancellationToken),
+                cancellationToken);
             var customerInfo = loginResult.CustomerInfo;
 
             return new() { Value = customerInfo.ToCustomerInfoDto() };
@@ -272,25 +274,21 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
-    public partial Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken)
-    {
-        return IdempotentLogout.Run(
-            IsAnonymous,
-            () => GetCustomerInfo(CustomerInfoFetchPolicy.CachedOrFetched, cancellationToken),
-            () => LogOutIdentifiedUser(cancellationToken),
-            _logger);
-    }
-    private async Task<CustomerInfoResultDto> LogOutIdentifiedUser(CancellationToken cancellationToken)
+    public async partial Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken)
     {
         try
         {
-            var customerInfo = await Purchases.SharedPurchases.LogOutAsync(cancellationToken);
+            var customerInfo = await _identityOperations.Logout(
+                IsAnonymous,
+                () => Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.CachedOrFetched, cancellationToken),
+                () => Purchases.SharedPurchases.LogOutAsync(cancellationToken),
+                cancellationToken);
 
-            return new() { Value = customerInfo.ToCustomerInfoDto() };
+            return new() { Value = customerInfo?.ToCustomerInfoDto() };
         }
         catch (Exception ex)
         {
-            return new() { Error = LogAndMapError(ex, nameof(Logout)), ErrorException = ex };
+            return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
     public async partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken)
