@@ -1,11 +1,14 @@
 using System.Runtime.CompilerServices;
+using Maui.RevenueCat.InAppBilling.Enums;
 using Maui.RevenueCat.InAppBilling.Services;
 using Xunit;
 
 namespace DemoHarness.Tests;
 
-public class IdentityOperationsTests
+public class SequentialRunnerTests
 {
+    private const SequentialCategory Category = SequentialCategory.Auth;
+    private const SequentialCategory OtherCategory = SequentialCategory.Auth + 1;
     private const string FirstResult = "first result";
     private const string NextResult = "next result";
 
@@ -15,17 +18,19 @@ public class IdentityOperationsTests
     private const int TimeoutMilliseconds = 10_000;
 
     private readonly TaskCompletionSource<string> _firstRequest = new();
-    private IdentityOperations _identityOperations = new();
+    private SequentialRunner _sequentialRunner = new();
     private bool _hasNextStarted;
 
     private Task<string> RunFirst(CancellationToken cancellationToken = default)
     {
-        return _identityOperations.Run(() => _firstRequest.Task, cancellationToken);
+        return _sequentialRunner.Run(Category, () => _firstRequest.Task, cancellationToken);
     }
 
-    private Task<string> RunNext(CancellationToken cancellationToken = default)
+    private Task<string> RunNext(
+        SequentialCategory category = Category,
+        CancellationToken cancellationToken = default)
     {
-        return _identityOperations.Run(() =>
+        return _sequentialRunner.Run(category, () =>
         {
             _hasNextStarted = true;
             return Task.FromResult(NextResult);
@@ -59,6 +64,14 @@ public class IdentityOperationsTests
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
+    public async Task Run_WhileAnotherCategoryRuns_DoesNotWait()
+    {
+        _ = RunFirst();
+
+        Assert.Equal(NextResult, await RunNext(OtherCategory));
+    }
+
+    [Fact(Timeout = TimeoutMilliseconds)]
     public async Task Run_AfterAnotherFails_StillRuns()
     {
         _firstRequest.SetException(new HttpRequestException());
@@ -72,7 +85,7 @@ public class IdentityOperationsTests
     public async Task Run_AfterAnotherThrowsSynchronously_StillRuns()
     {
         await Assert.ThrowsAsync<HttpRequestException>(() =>
-            _identityOperations.Run<string>(() => throw new HttpRequestException(), CancellationToken.None));
+            _sequentialRunner.Run<string>(Category, () => throw new HttpRequestException(), CancellationToken.None));
 
         Assert.Equal(NextResult, await RunNext());
     }
@@ -83,7 +96,7 @@ public class IdentityOperationsTests
         using var cancellationTokenSource = new CancellationTokenSource();
 
         var first = RunFirst();
-        var cancelled = RunNext(cancellationTokenSource.Token);
+        var cancelled = RunNext(cancellationToken: cancellationTokenSource.Token);
         await cancellationTokenSource.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
 
@@ -110,7 +123,7 @@ public class IdentityOperationsTests
     [Fact(Timeout = TimeoutMilliseconds)]
     public async Task Run_AfterOneThatNeverFinishes_StillRuns()
     {
-        _identityOperations = new IdentityOperations(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
+        _sequentialRunner = new SequentialRunner(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
 
         _ = RunFirst();
 
@@ -151,15 +164,15 @@ public class IdentityOperationsTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task CancelThenFailAfterTheTurn()
     {
-        var identityOperations = new IdentityOperations(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
+        var sequentialRunner = new SequentialRunner(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
         var request = new TaskCompletionSource<string>();
         using var cancellationTokenSource = new CancellationTokenSource();
 
-        var cancelled = identityOperations.Run(() => request.Task, cancellationTokenSource.Token);
+        var cancelled = sequentialRunner.Run(Category, () => request.Task, cancellationTokenSource.Token);
         await cancellationTokenSource.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
 
-        await identityOperations.Run(() => Task.FromResult(NextResult), CancellationToken.None);
+        await sequentialRunner.Run(Category, () => Task.FromResult(NextResult), CancellationToken.None);
         request.SetException(new LateException());
     }
 

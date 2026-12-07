@@ -287,7 +287,8 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         try
         {
-            var loginResult = await _identityOperations.Run(
+            var loginResult = await _sequentialRunner.Run(
+                SequentialCategory.Auth,
                 () => Purchases.SharedPurchases.LoginAsync(appUserId),
                 cancellationToken);
             var customerInfo = loginResult.CustomerInfo;

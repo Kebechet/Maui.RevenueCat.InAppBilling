@@ -9,7 +9,7 @@ namespace Maui.RevenueCat.InAppBilling.Services;
 public partial class RevenueCatBilling : IRevenueCatBilling
 {
     private readonly ILogger<RevenueCatBilling> _logger;
-    private readonly IdentityOperations _identityOperations = new();
+    private readonly SequentialRunner _sequentialRunner = new();
 
     private static bool _isInstanceCreated = false;
     private volatile bool _isInitialized = false;
@@ -64,7 +64,10 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         try
         {
-            var customerInfo = await _identityOperations.Run(LogoutUnlessAnonymous, cancellationToken);
+            var customerInfo = await _sequentialRunner.Run(
+                SequentialCategory.Auth,
+                LogoutUnlessAnonymous,
+                cancellationToken);
 
             return new() { Value = customerInfo };
         }
