@@ -11,6 +11,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 {
     private readonly ILogger<RevenueCatBilling> _logger;
     private readonly SequentialRunner _sequentialRunner = new();
+    private Task<CustomerInfoDto>? _lastLogin;
 
     private static bool _isInstanceCreated = false;
     private volatile bool _isInitialized = false;
@@ -60,13 +61,21 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     private partial Task<CustomerInfoDto> LogoutInternal();
     private partial Task<CustomerInfoDto> GetCachedCustomerInfoInternal();
 
+    private bool _isLoginRunning => _lastLogin is not null && !_lastLogin.IsCompleted;
+
+    /// <summary>
+    /// Being anonymous is not enough, because a login that outlasts its turn in <see cref="SequentialRunner"/> still logs
+    /// the user in once it finishes.
+    /// </summary>
+    private bool _isLoggedOut => IsAnonymous() && !_isLoginRunning;
+
     public async Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
     {
         try
         {
             var customerInfo = await _sequentialRunner.Run(
                 SequentialCategory.Auth,
-                () => LoginInternal(appUserId),
+                () => _lastLogin = LoginInternal(appUserId),
                 cancellationToken);
 
             return new() { Value = customerInfo };
@@ -83,7 +92,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         {
             var customerInfo = await _sequentialRunner.Run(
                 SequentialCategory.Auth,
-                LogoutUnlessAnonymous,
+                EnsureLoggedOut,
                 cancellationToken);
 
             return new() { Value = customerInfo };
@@ -98,29 +107,35 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     /// RevenueCat refuses to log out an anonymous user, so for one this returns the cached customer info, or null when
     /// nothing is cached.
     /// </summary>
-    private async Task<CustomerInfoDto?> LogoutUnlessAnonymous()
+    private async Task<CustomerInfoDto?> EnsureLoggedOut()
     {
-        if (!IsAnonymous())
+        if (_isLoggedOut)
         {
-            try
-            {
-                return await LogoutInternal();
-            }
-            catch (Exception ex) when (ex.ToPurchaseErrorStatus() == PurchaseErrorStatus.LogOutAnonymousUserError)
-            {
-                // The user became anonymous after the check, which is what the caller wanted.
-            }
+            _logger.LogDebug("Logout skipped: the RevenueCat user is already anonymous.");
+            return await GetCachedCustomerInfoOrNull();
         }
 
-        _logger.LogDebug("Logout skipped: the RevenueCat user is already anonymous.");
+        try
+        {
+            return await LogoutInternal();
+        }
+        catch (Exception ex) when (_isLoggedOut)
+        {
+            // RevenueCat logs the user out before it fetches the new customer info, so offline only the fetch fails.
+            _logger.LogDebug(ex, "Logged out, but without new customer info.");
+            return await GetCachedCustomerInfoOrNull();
+        }
+    }
 
+    private async Task<CustomerInfoDto?> GetCachedCustomerInfoOrNull()
+    {
         try
         {
             return await GetCachedCustomerInfoInternal();
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "The customer info of the already anonymous user is not cached.");
+            _logger.LogDebug(ex, "The customer info of the anonymous user is not cached.");
             return null;
         }
     }

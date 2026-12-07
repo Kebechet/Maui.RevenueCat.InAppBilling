@@ -143,7 +143,7 @@ When offerings come back empty with a configuration error, the logs show which p
 | Method | Description |
 |--------|-------------|
 | `Login(string appUserId)` | Log in an identified user. `Value` is `CustomerInfoDto` |
-| `Logout()` | Log out and create anonymous user. `Value` is `CustomerInfoDto`. When the user is already anonymous, nothing is logged out and it succeeds with the cached customer info, so calling it twice is safe. `Value` is then null if nothing is cached |
+| `Logout()` | Log out and create anonymous user. `Value` is `CustomerInfoDto`. When the user is already anonymous, nothing is logged out and it succeeds with the cached customer info, so calling it twice is safe. `Value` is null if nothing is cached, or if the user was logged out but the new customer info could not be fetched, such as offline |
 | `GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy = CachedOrFetched)` | Get current customer info and entitlements. `Value` is `CustomerInfoDto`. The default may return stale cached data - see [Customer Info Caching](#customer-info-caching) |
 | `GetManagementSubscriptionUrl()` | Get URL for subscription management. `Value` is `string?`; null means no store-managed subscription |
 | `ShowManageSubscriptions()` | Show the store's own subscription management screen: the App Store's sheet on iOS and Mac Catalyst, the subscription's Google Play page on Android. The result carries no `Value`. On Android it fails with `UnsupportedError` when the user has no store-managed subscription, including every Test Store subscription |

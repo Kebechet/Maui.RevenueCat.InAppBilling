@@ -103,10 +103,15 @@ public interface IRevenueCatBilling
     /// </summary>
     /// <remarks>
     /// Idempotent: when the user is already anonymous (see <see cref="IsAnonymous"/>), nothing is logged out and it
-    /// succeeds with the cached customer info, which may be stale. <c>Value</c> is null when nothing is cached.
+    /// succeeds with the cached customer info, which may be stale. <c>Value</c> is null when nothing is cached, or when
+    /// the user was logged out but the new customer info could not be fetched, such as offline.
     /// <para>
     /// <see cref="Login"/> and <see cref="Logout"/> run one at a time: a call waits until the one before it finishes or
     /// has run for 30 seconds. Cancelling a call that already runs does not stop RevenueCat from finishing it.
+    /// </para>
+    /// <para>
+    /// Fails with <see cref="PurchaseErrorStatus.LogOutAnonymousUserError"/> when the user is anonymous, but a login that
+    /// has run for more than 30 seconds can still log them in.
     /// </para>
     /// </remarks>
     Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken = default);
