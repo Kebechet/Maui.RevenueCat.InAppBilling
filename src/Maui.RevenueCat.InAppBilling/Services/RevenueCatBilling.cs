@@ -1,4 +1,5 @@
 using Maui.RevenueCat.InAppBilling.Enums;
+using Maui.RevenueCat.InAppBilling.Extensions;
 using Maui.RevenueCat.InAppBilling.Models;
 using Microsoft.Extensions.Logging;
 using System.Runtime.CompilerServices;
@@ -42,7 +43,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     public partial Task<PurchaseDateResultDto> GetPurchaseDateForProductIdentifier(string productIdentifier, CancellationToken cancellationToken);
     public partial Task<ManagementUrlResultDto> GetManagementSubscriptionUrl(CancellationToken cancellationToken);
     public partial Task<ManageSubscriptionsResultDto> ShowManageSubscriptions(CancellationToken cancellationToken);
-    public partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken);
     public partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken);
     public partial Task<CustomerInfoResultDto> GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy, CancellationToken cancellationToken);
     public partial Task<StorefrontResultDto> GetStorefrontCountryCode(CancellationToken cancellationToken);
@@ -56,9 +56,26 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 
     internal static partial void EnableDebugLogs(bool enable);
 
+    private partial Task<CustomerInfoDto> LoginInternal(string appUserId);
     private partial Task<CustomerInfoDto> LogoutInternal();
     private partial Task<CustomerInfoDto> GetCachedCustomerInfoInternal();
-    private static partial PurchaseErrorStatus MapError(Exception exception);
+
+    public async Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var customerInfo = await _sequentialRunner.Run(
+                SequentialCategory.Auth,
+                () => LoginInternal(appUserId),
+                cancellationToken);
+
+            return new() { Value = customerInfo };
+        }
+        catch (Exception ex)
+        {
+            return new() { Error = LogAndMapError(ex), ErrorException = ex };
+        }
+    }
 
     public async Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken)
     {
@@ -89,7 +106,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             {
                 return await LogoutInternal();
             }
-            catch (Exception ex) when (MapError(ex) == PurchaseErrorStatus.LogOutAnonymousUserError)
+            catch (Exception ex) when (ex.ToPurchaseErrorStatus() == PurchaseErrorStatus.LogOutAnonymousUserError)
             {
                 // The user became anonymous after the check, which is what the caller wanted.
             }
@@ -110,7 +127,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 
     private PurchaseErrorStatus LogAndMapError(Exception exception, [CallerMemberName] string operationName = "")
     {
-        var errorStatus = MapError(exception);
+        var errorStatus = exception.ToPurchaseErrorStatus();
 
         if (errorStatus == PurchaseErrorStatus.PurchaseCancelledError)
         {

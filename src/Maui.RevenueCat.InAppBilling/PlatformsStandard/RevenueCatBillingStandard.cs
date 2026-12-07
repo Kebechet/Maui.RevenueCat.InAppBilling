@@ -55,9 +55,9 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         return new();
     }
-    public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LoginInternal(string appUserId)
     {
-        return new() { Value = CreateEmptyCustomerInfo() };
+        return CreateEmptyCustomerInfo();
     }
     private async partial Task<CustomerInfoDto> LogoutInternal()
     {
@@ -66,12 +66,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     private async partial Task<CustomerInfoDto> GetCachedCustomerInfoInternal()
     {
         return CreateEmptyCustomerInfo();
-    }
-    private static partial PurchaseErrorStatus MapError(Exception exception)
-    {
-        return exception is OperationCanceledException
-            ? PurchaseErrorStatus.PurchaseCancelledError
-            : PurchaseErrorStatus.UnknownError;
     }
     public async partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken)
     {

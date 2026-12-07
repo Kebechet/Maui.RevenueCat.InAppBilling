@@ -2,7 +2,6 @@ using IsNullOrEmpty.Extensions;
 using Maui.RevenueCat.InAppBilling.Enums;
 using Maui.RevenueCat.InAppBilling.Extensions;
 using Maui.RevenueCat.InAppBilling.Models;
-using Maui.RevenueCat.InAppBilling.Platforms.iOS.Exceptions;
 using Maui.RevenueCat.InAppBilling.Platforms.iOS.Extensions;
 using Maui.RevenueCat.InAppBilling.Platforms.iOS.Models;
 using Maui.RevenueCat.iOS;
@@ -283,22 +282,11 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
-    public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LoginInternal(string appUserId)
     {
-        try
-        {
-            var loginResult = await _sequentialRunner.Run(
-                SequentialCategory.Auth,
-                () => Purchases.SharedPurchases.LoginAsync(appUserId),
-                cancellationToken);
-            var customerInfo = loginResult.CustomerInfo;
+        var loginResult = await Purchases.SharedPurchases.LoginAsync(appUserId);
 
-            return new() { Value = customerInfo.ToCustomerInfoDto() };
-        }
-        catch (Exception ex)
-        {
-            return new() { Error = LogAndMapError(ex), ErrorException = ex };
-        }
+        return loginResult.CustomerInfo.ToCustomerInfoDto();
     }
     private async partial Task<CustomerInfoDto> LogoutInternal()
     {
@@ -360,21 +348,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 
         var eligibilityResult = await CheckTrialOrIntroDiscountEligibility(freeTrialProductIdentifiers, cancellationToken);
         return FreeTrialEligibility.From(freeTrialProductIdentifiers, eligibilityResult.Value);
-    }
-
-    private static partial PurchaseErrorStatus MapError(Exception exception)
-    {
-        return exception switch
-        {
-            // StoreKit reports a user cancellation with userCancelled set and, in that case, no
-            // NSError. The exception constructor only reads PurchasesErrorCode off a non-null
-            // NSError, so it stays at its default 0 - which is RCPurchasesErrorCode.UnknownError.
-            // UserCancelled is the authoritative signal, so it has to be matched before the code.
-            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
-            PurchasesErrorException purchasesErrorException => purchasesErrorException.PurchasesErrorCode.ToPurchaseErrorStatus(),
-            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
-            _ => PurchaseErrorStatus.UnknownError,
-        };
     }
 
 

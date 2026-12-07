@@ -6,7 +6,6 @@ using Maui.RevenueCat.InAppBilling.Extensions;
 using Maui.RevenueCat.InAppBilling.Platforms.Android.Extensions;
 using Maui.RevenueCat.InAppBilling.Platforms.Android.Models;
 using Maui.RevenueCat.InAppBilling.Platforms.Android.Delegates;
-using Maui.RevenueCat.InAppBilling.Platforms.Android.Exceptions;
 using Microsoft.Extensions.Logging;
 using Maui.RevenueCat.InAppBilling.Enums;
 using IsNullOrEmpty.Extensions;
@@ -293,21 +292,11 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
-    public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LoginInternal(string appUserId)
     {
-        try
-        {
-            var customerInfo = await _sequentialRunner.Run(
-                SequentialCategory.Auth,
-                () => Purchases.SharedInstance.LogInAsync(appUserId),
-                cancellationToken);
+        var customerInfo = await Purchases.SharedInstance.LogInAsync(appUserId);
 
-            return new() { Value = customerInfo.ToCustomerInfoDto() };
-        }
-        catch (Exception ex)
-        {
-            return new() { Error = LogAndMapError(ex), ErrorException = ex };
-        }
+        return customerInfo.ToCustomerInfoDto();
     }
     private async partial Task<CustomerInfoDto> LogoutInternal()
     {
@@ -346,20 +335,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         {
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
-    }
-    private static partial PurchaseErrorStatus MapError(Exception exception)
-    {
-        return exception switch
-        {
-            // Matched before the code for the same reason as iOS: userCancelled is the
-            // authoritative signal, and a missing PurchasesError or Code would otherwise
-            // degrade a cancellation into UnknownError.
-            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
-            PurchasesErrorException purchasesErrorException =>
-                purchasesErrorException.PurchasesError?.Code?.ToPurchaseErrorStatus() ?? PurchaseErrorStatus.UnknownError,
-            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
-            _ => PurchaseErrorStatus.UnknownError,
-        };
     }
 
 
