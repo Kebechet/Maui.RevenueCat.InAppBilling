@@ -55,13 +55,17 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         return new();
     }
-    public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LoginInternal(string appUserId)
     {
-        return new() { Value = CreateEmptyCustomerInfo() };
+        return CreateEmptyCustomerInfo();
     }
-    public async partial Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LogoutInternal()
     {
-        return new() { Value = CreateEmptyCustomerInfo() };
+        return CreateEmptyCustomerInfo();
+    }
+    private async partial Task<CustomerInfoDto> GetCachedCustomerInfoInternal()
+    {
+        return CreateEmptyCustomerInfo();
     }
     public async partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken)
     {

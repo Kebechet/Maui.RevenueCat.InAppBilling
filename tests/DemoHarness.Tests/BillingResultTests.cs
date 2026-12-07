@@ -105,6 +105,24 @@ public class BillingResultTests
         });
     }
 
+    /// <summary>
+    /// The stub itself never cancels, so this fails when either one stops going through <see cref="SequentialRunner"/>.
+    /// </summary>
+    [Fact]
+    public async Task StandardPlatformStub_LoginOrLogoutAlreadyCancelled_ReportsCancellation()
+    {
+        var billing = _standardPlatformBilling.Value;
+        var cancelledToken = new CancellationToken(canceled: true);
+
+        CustomerInfoResultDto[] results =
+        [
+            await billing.Login("harness", cancelledToken),
+            await billing.Logout(cancelledToken),
+        ];
+
+        Assert.All(results, result => Assert.Equal(PurchaseErrorStatus.PurchaseCancelledError, result.Error));
+    }
+
     [Fact]
     public async Task StandardPlatformStub_NoStoreSubscription_SucceedsWithNullValue()
     {

@@ -33,16 +33,19 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>embedded</DebugType>
     <PackageIcon>icon.png</PackageIcon>
-    <Version>10.3.0</Version>
+    <Version>10.3.1</Version>
     <PackageReleaseNotes>
-ADDED
-- `CollectDeviceIdentifiers()` sets the device's identifiers as subscriber attributes of the current user, which attribution integrations such as RevenueCat's Meta Ads integration use for matching. Call it after `Initialize`; getting the user's consent before calling it is your responsibility.
-  - iOS and Mac Catalyst: `$idfa`, `$idfv`, `$ip` and `$deviceVersion`. `$idfa` needs your app to link the AdSupport framework, and from iOS 14.5 the user's App Tracking Transparency authorization.
-  - Android: `$gpsAdId`, `$ip` and `$deviceVersion`.
-  - Windows and other platforms: the call does nothing.
+FIXED
+- `Logout()` of an already anonymous user, such as a second `Logout()` after a double tap, no longer fails with `LogOutAnonymousUserError` or logs an error. It succeeds with the cached customer info.
+- `Login()` and `Logout()` no longer overlap: a call waits until the one before it finishes or has run for 30 seconds. Before, a `Logout()` during a `Login()` was refused, and the login then left the user logged in.
+- `Logout()` no longer fails when the user was logged out and only the new customer info could not be fetched, such as offline.
+
+CHANGED
+- A successful `Logout()` can have a null `Value`: when the user was already anonymous and nothing is cached, or when the new customer info could not be fetched. Check it before you read it.
+- A `Login()` or `Logout()` cancelled before it starts no longer reaches RevenueCat.
 
 NOTE
-- Your own implementation of `IRevenueCatBilling`, if you have one, needs the new member. Nothing else in `IRevenueCatBilling` or its DTOs changed, and the bindings are the same as in 10.1.0.
+- No API change, and the bindings are the same as in 10.1.0.
 </PackageReleaseNotes>
   </PropertyGroup>
 

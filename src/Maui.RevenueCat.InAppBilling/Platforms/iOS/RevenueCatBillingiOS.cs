@@ -1,9 +1,7 @@
 using IsNullOrEmpty.Extensions;
-using System.Runtime.CompilerServices;
 using Maui.RevenueCat.InAppBilling.Enums;
 using Maui.RevenueCat.InAppBilling.Extensions;
 using Maui.RevenueCat.InAppBilling.Models;
-using Maui.RevenueCat.InAppBilling.Platforms.iOS.Exceptions;
 using Maui.RevenueCat.InAppBilling.Platforms.iOS.Extensions;
 using Maui.RevenueCat.InAppBilling.Platforms.iOS.Models;
 using Maui.RevenueCat.iOS;
@@ -284,32 +282,23 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
-    public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LoginInternal(string appUserId)
     {
-        try
-        {
-            var loginResult = await Purchases.SharedPurchases.LoginAsync(appUserId, cancellationToken);
-            var customerInfo = loginResult.CustomerInfo;
+        var loginResult = await Purchases.SharedPurchases.LoginAsync(appUserId);
 
-            return new() { Value = customerInfo.ToCustomerInfoDto() };
-        }
-        catch (Exception ex)
-        {
-            return new() { Error = LogAndMapError(ex), ErrorException = ex };
-        }
+        return loginResult.CustomerInfo.ToCustomerInfoDto();
     }
-    public async partial Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken)
+    private async partial Task<CustomerInfoDto> LogoutInternal()
     {
-        try
-        {
-            var customerInfo = await Purchases.SharedPurchases.LogOutAsync(cancellationToken);
+        var customerInfo = await Purchases.SharedPurchases.LogOutAsync();
 
-            return new() { Value = customerInfo.ToCustomerInfoDto() };
-        }
-        catch (Exception ex)
-        {
-            return new() { Error = LogAndMapError(ex), ErrorException = ex };
-        }
+        return customerInfo.ToCustomerInfoDto();
+    }
+    private async partial Task<CustomerInfoDto> GetCachedCustomerInfoInternal()
+    {
+        var customerInfo = await Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.FromCacheOnly);
+
+        return customerInfo.ToCustomerInfoDto();
     }
     public async partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken)
     {
@@ -359,32 +348,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 
         var eligibilityResult = await CheckTrialOrIntroDiscountEligibility(freeTrialProductIdentifiers, cancellationToken);
         return FreeTrialEligibility.From(freeTrialProductIdentifiers, eligibilityResult.Value);
-    }
-
-    private PurchaseErrorStatus LogAndMapError(Exception exception, [CallerMemberName] string operationName = "")
-    {
-        var errorStatus = exception switch
-        {
-            // StoreKit reports a user cancellation with userCancelled set and, in that case, no
-            // NSError. The exception constructor only reads PurchasesErrorCode off a non-null
-            // NSError, so it stays at its default 0 - which is RCPurchasesErrorCode.UnknownError.
-            // UserCancelled is the authoritative signal, so it has to be matched before the code.
-            PurchasesErrorException { UserCancelled: true } => PurchaseErrorStatus.PurchaseCancelledError,
-            PurchasesErrorException purchasesErrorException => purchasesErrorException.PurchasesErrorCode.ToPurchaseErrorStatus(),
-            OperationCanceledException => PurchaseErrorStatus.PurchaseCancelledError,
-            _ => PurchaseErrorStatus.UnknownError,
-        };
-
-        if (errorStatus == PurchaseErrorStatus.PurchaseCancelledError)
-        {
-            _logger.LogDebug(exception, "{operationName} was cancelled.", operationName);
-        }
-        else
-        {
-            _logger.LogError(exception, "{operationName} failed.", operationName);
-        }
-
-        return errorStatus;
     }
 
 

@@ -92,11 +92,28 @@ public interface IRevenueCatBilling
     /// <summary>
     /// Logs in an identified user, aliasing any anonymous ID onto it.
     /// </summary>
+    /// <remarks>
+    /// <see cref="Login"/> and <see cref="Logout"/> run one at a time: a call waits until the one before it finishes or
+    /// has run for 30 seconds. Cancelling a call that already runs does not stop RevenueCat from finishing it.
+    /// </remarks>
     Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Logs the current user out and returns to a fresh anonymous App User ID.
     /// </summary>
+    /// <remarks>
+    /// Idempotent: when the user is already anonymous (see <see cref="IsAnonymous"/>), nothing is logged out and it
+    /// succeeds with the cached customer info, which may be stale. <c>Value</c> is null when nothing is cached, or when
+    /// the user was logged out but the new customer info could not be fetched, such as offline.
+    /// <para>
+    /// <see cref="Login"/> and <see cref="Logout"/> run one at a time: a call waits until the one before it finishes or
+    /// has run for 30 seconds. Cancelling a call that already runs does not stop RevenueCat from finishing it.
+    /// </para>
+    /// <para>
+    /// Fails with <see cref="PurchaseErrorStatus.LogOutAnonymousUserError"/> when the user is anonymous, but a login that
+    /// has run for more than 30 seconds can still log them in.
+    /// </para>
+    /// </remarks>
     Task<CustomerInfoResultDto> Logout(CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -111,10 +128,12 @@ public interface IRevenueCatBilling
     /// The default <see cref="CustomerInfoFetchPolicy.CachedOrFetched"/> may return stale cached
     /// data. Pass <see cref="CustomerInfoFetchPolicy.FetchCurrent"/> when the entitlements may
     /// have changed outside the app, such as after a web purchase.
-    /// <see cref="PurchaseProduct"/>, <see cref="RestoreTransactions"/> and <see cref="Logout"/>
-    /// already return fresh customer info, and so does <see cref="Login"/> when it switches to a
-    /// different app user ID. A <see cref="Login"/> with the ID that is already logged in reads with
-    /// <see cref="CustomerInfoFetchPolicy.CachedOrFetched"/>, so it can return stale data.
+    /// <see cref="PurchaseProduct"/> and <see cref="RestoreTransactions"/> already return fresh customer
+    /// info, and so do <see cref="Login"/> when it switches to a different app user ID and
+    /// <see cref="Logout"/> when it logs an identified user out. A <see cref="Login"/> with the ID that is
+    /// already logged in reads with <see cref="CustomerInfoFetchPolicy.CachedOrFetched"/>, and a
+    /// <see cref="Logout"/> of an already anonymous user with <see cref="CustomerInfoFetchPolicy.FromCacheOnly"/>, so
+    /// they can return stale data.
     /// </remarks>
     Task<CustomerInfoResultDto> GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy = CustomerInfoFetchPolicy.CachedOrFetched, CancellationToken cancellationToken = default);
 

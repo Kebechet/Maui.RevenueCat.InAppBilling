@@ -143,7 +143,7 @@ When offerings come back empty with a configuration error, the logs show which p
 | Method | Description |
 |--------|-------------|
 | `Login(string appUserId)` | Log in an identified user. `Value` is `CustomerInfoDto` |
-| `Logout()` | Log out and create anonymous user. `Value` is `CustomerInfoDto` |
+| `Logout()` | Log out and create anonymous user. `Value` is `CustomerInfoDto`. When the user is already anonymous, nothing is logged out and it succeeds with the cached customer info, so calling it twice is safe. `Value` is null if nothing is cached, or if the user was logged out but the new customer info could not be fetched, such as offline |
 | `GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy = CachedOrFetched)` | Get current customer info and entitlements. `Value` is `CustomerInfoDto`. The default may return stale cached data - see [Customer Info Caching](#customer-info-caching) |
 | `GetManagementSubscriptionUrl()` | Get URL for subscription management. `Value` is `string?`; null means no store-managed subscription |
 | `ShowManageSubscriptions()` | Show the store's own subscription management screen: the App Store's sheet on iOS and Mac Catalyst, the subscription's Google Play page on Android. The result carries no `Value`. On Android it fails with `UnsupportedError` when the user has no store-managed subscription, including every Test Store subscription |
@@ -166,7 +166,7 @@ A failed call sets `Error` to `CustomerInfoError` when `FromCacheOnly` finds not
 var customerInfoResult = await _revenueCat.GetCustomerInfo(CustomerInfoFetchPolicy.FetchCurrent);
 ```
 
-`PurchaseProduct()`, `RestoreTransactions()` and `Logout()` already return fresh customer info, and so does `Login()` when it switches to a different app user ID. `Login()` with the ID that is already logged in reads with `CachedOrFetched` instead, so it can return stale data - follow it with `GetCustomerInfo(CustomerInfoFetchPolicy.FetchCurrent)` when that matters. `GetActiveSubscriptions()`, `GetAllPurchasedIdentifiers()`, `GetPurchaseDateForProductIdentifier()` and `GetManagementSubscriptionUrl()` always read with `CachedOrFetched`.
+`PurchaseProduct()` and `RestoreTransactions()` already return fresh customer info, and so do `Login()` when it switches to a different app user ID and `Logout()` when it logs an identified user out. `Login()` with the ID that is already logged in reads with `CachedOrFetched` instead, and `Logout()` of an already anonymous user with `FromCacheOnly`, so they can return stale data - follow them with `GetCustomerInfo(CustomerInfoFetchPolicy.FetchCurrent)` when that matters. `GetActiveSubscriptions()`, `GetAllPurchasedIdentifiers()`, `GetPurchaseDateForProductIdentifier()` and `GetManagementSubscriptionUrl()` always read with `CachedOrFetched`.
 
 ### Subscriber Attributes
 
