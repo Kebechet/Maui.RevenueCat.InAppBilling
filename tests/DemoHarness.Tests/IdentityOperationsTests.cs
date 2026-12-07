@@ -1,254 +1,138 @@
 using System.Runtime.CompilerServices;
 using Maui.RevenueCat.InAppBilling.Services;
-using Microsoft.Extensions.Logging;
-using NSubstitute;
 using Xunit;
 
 namespace DemoHarness.Tests;
 
 public class IdentityOperationsTests
 {
-    private const string CachedCustomerInfo = "cached customer info";
-    private const string LoggedInCustomerInfo = "logged in customer info";
-    private const string LoggedOutCustomerInfo = "logged out customer info";
+    private const string FirstResult = "first result";
+    private const string NextResult = "next result";
 
     /// <summary>
     /// A call that is never given its turn waits forever, so without a timeout it would hang the run instead of failing.
     /// </summary>
     private const int TimeoutMilliseconds = 10_000;
 
-    private readonly ILogger _logger = Substitute.For<ILogger>();
-    private readonly IdentityOperations _identityOperations;
+    private readonly TaskCompletionSource<string> _firstRequest = new();
+    private IdentityOperations _identityOperations = new();
+    private bool _hasNextStarted;
 
-    private bool _isAnonymous;
-    private int _logOutCallCount;
-
-    public IdentityOperationsTests()
+    private Task<string> RunFirst(CancellationToken cancellationToken = default)
     {
-        _identityOperations = new IdentityOperations(_logger);
+        return _identityOperations.Run(() => _firstRequest.Task, cancellationToken);
     }
 
-    private Task<string?> Logout(
-        Func<Task<string>>? getCachedCustomerInfo = null,
-        Func<Task<string>>? logOutIdentifiedUser = null,
-        CancellationToken cancellationToken = default)
+    private Task<string> RunNext(CancellationToken cancellationToken = default)
     {
-        return _identityOperations.Logout(
-            () => _isAnonymous,
-            getCachedCustomerInfo ?? (() => Task.FromResult(CachedCustomerInfo)),
-            logOutIdentifiedUser ?? (() => NativeLogOut(Task.CompletedTask)),
-            x => x is AnonymousUserException,
-            cancellationToken);
-    }
-
-    /// <summary>
-    /// The order of purchases-ios: it waits for the subscriber attributes to sync, and only then refuses an anonymous
-    /// user or switches to a new anonymous ID.
-    /// </summary>
-    private async Task<string> NativeLogOut(Task attributeSync)
-    {
-        _logOutCallCount++;
-        await attributeSync;
-
-        if (_isAnonymous)
+        return _identityOperations.Run(() =>
         {
-            throw new AnonymousUserException();
-        }
-
-        _isAnonymous = true;
-        return LoggedOutCustomerInfo;
+            _hasNextStarted = true;
+            return Task.FromResult(NextResult);
+        }, cancellationToken);
     }
 
-    private async Task<string> NativeLogIn(Task request)
+    private async Task RunFirstAndCancelIt()
     {
-        await request;
+        using var cancellationTokenSource = new CancellationTokenSource();
 
-        _isAnonymous = false;
-        return LoggedInCustomerInfo;
-    }
+        var first = RunFirst(cancellationTokenSource.Token);
+        await cancellationTokenSource.CancelAsync();
 
-    private void AssertNothingLoggedAboveDebug()
-    {
-        Assert.DoesNotContain(_logger.ReceivedCalls(), x =>
-            x.GetMethodInfo().Name == nameof(ILogger.Log) &&
-            (LogLevel)x.GetArguments()[0]! > LogLevel.Debug);
-    }
-
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_IdentifiedUser_LogsOut()
-    {
-        var customerInfo = await Logout();
-
-        Assert.Equal(1, _logOutCallCount);
-        Assert.Equal(LoggedOutCustomerInfo, customerInfo);
-    }
-
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_IdentifiedUserLogoutFails_Throws()
-    {
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
-            Logout(logOutIdentifiedUser: () => throw new HttpRequestException()));
-    }
-
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_AnonymousUser_ReturnsCachedCustomerInfoWithoutLoggingOut()
-    {
-        _isAnonymous = true;
-
-        var customerInfo = await Logout();
-
-        Assert.Equal(0, _logOutCallCount);
-        Assert.Equal(CachedCustomerInfo, customerInfo);
-        AssertNothingLoggedAboveDebug();
-    }
-
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_AnonymousUserNothingCached_ReturnsNull()
-    {
-        _isAnonymous = true;
-
-        var customerInfo = await Logout(getCachedCustomerInfo: () => throw new InvalidOperationException());
-
-        Assert.Null(customerInfo);
-        AssertNothingLoggedAboveDebug();
-    }
-
-    /// <summary>
-    /// Code that calls the native SDK directly can still switch the user after the anonymous check.
-    /// </summary>
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_RefusedBecauseUserIsAnonymous_ReturnsCachedCustomerInfo()
-    {
-        var customerInfo = await Logout(logOutIdentifiedUser: () => throw new AnonymousUserException());
-
-        Assert.Equal(CachedCustomerInfo, customerInfo);
-        AssertNothingLoggedAboveDebug();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
     }
 
     /// <summary>
     /// Sentry SATISFIT-APP-78 in the SatisFIT app: the user tapped Logout again while the first logout was running.
     /// </summary>
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_WhileAnotherLogoutRuns_LogsOutOnceAndBothSucceed()
+    public async Task Run_WhileAnotherRuns_StartsAfterItFinishes()
     {
-        var attributeSync = new TaskCompletionSource();
+        var first = RunFirst();
+        var next = RunNext();
+        Assert.False(_hasNextStarted);
 
-        var firstLogout = Logout(logOutIdentifiedUser: () => NativeLogOut(attributeSync.Task));
-        var secondLogout = Logout(logOutIdentifiedUser: () => NativeLogOut(attributeSync.Task));
-        attributeSync.SetResult();
+        _firstRequest.SetResult(FirstResult);
 
-        Assert.Equal(LoggedOutCustomerInfo, await firstLogout);
-        Assert.Equal(CachedCustomerInfo, await secondLogout);
-        Assert.Equal(1, _logOutCallCount);
+        Assert.Equal(FirstResult, await first);
+        Assert.Equal(NextResult, await next);
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_WhileLoginRuns_LogsOutTheUserWhoLoggedIn()
+    public async Task Run_AfterAnotherFails_StillRuns()
     {
-        _isAnonymous = true;
-        var loginRequest = new TaskCompletionSource();
+        _firstRequest.SetException(new HttpRequestException());
 
-        var login = _identityOperations.Login(() => NativeLogIn(loginRequest.Task), CancellationToken.None);
-        var logout = Logout();
-        loginRequest.SetResult();
-        await login;
+        await Assert.ThrowsAsync<HttpRequestException>(() => RunFirst());
 
-        Assert.Equal(LoggedOutCustomerInfo, await logout);
-        Assert.True(_isAnonymous);
+        Assert.Equal(NextResult, await RunNext());
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_AfterLoginFails_StillRuns()
+    public async Task Run_AfterAnotherThrowsSynchronously_StillRuns()
     {
         await Assert.ThrowsAsync<HttpRequestException>(() =>
-            _identityOperations.Login<string>(() => throw new HttpRequestException(), CancellationToken.None));
+            _identityOperations.Run<string>(() => throw new HttpRequestException(), CancellationToken.None));
 
-        Assert.Equal(LoggedOutCustomerInfo, await Logout());
+        Assert.Equal(NextResult, await RunNext());
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_CancelledWhileWaitingForLogin_ThrowsWithoutLoggingOut()
+    public async Task Run_CancelledWhileWaiting_NeverStarts()
     {
-        var loginRequest = new TaskCompletionSource();
         using var cancellationTokenSource = new CancellationTokenSource();
 
-        var login = _identityOperations.Login(() => NativeLogIn(loginRequest.Task), CancellationToken.None);
-        var logout = Logout(cancellationToken: cancellationTokenSource.Token);
+        var first = RunFirst();
+        var cancelled = RunNext(cancellationTokenSource.Token);
         await cancellationTokenSource.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => logout);
-        Assert.Equal(0, _logOutCallCount);
+        _firstRequest.SetResult(FirstResult);
+        await first;
 
-        loginRequest.SetResult();
-        await login;
-        Assert.Equal(LoggedOutCustomerInfo, await Logout());
+        Assert.False(_hasNextStarted);
+        Assert.Equal(NextResult, await RunNext());
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_AfterRunningLoginIsCancelled_LogsOutTheUserWhoLoggedIn()
+    public async Task Run_AfterRunningOneIsCancelled_StartsAfterItFinishes()
     {
-        _isAnonymous = true;
-        var loginRequest = new TaskCompletionSource();
-        using var cancellationTokenSource = new CancellationTokenSource();
+        await RunFirstAndCancelIt();
 
-        var login = _identityOperations.Login(() => NativeLogIn(loginRequest.Task), cancellationTokenSource.Token);
-        await cancellationTokenSource.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => login);
+        var next = RunNext();
+        Assert.False(_hasNextStarted);
 
-        var logout = Logout();
-        loginRequest.SetResult();
+        _firstRequest.SetResult(FirstResult);
 
-        Assert.Equal(LoggedOutCustomerInfo, await logout);
-        Assert.True(_isAnonymous);
+        Assert.Equal(NextResult, await next);
     }
 
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Logout_AfterRunningLogoutIsCancelled_LogsOutOnce()
+    public async Task Run_AfterOneThatNeverFinishes_StillRuns()
     {
-        var attributeSync = new TaskCompletionSource();
-        using var cancellationTokenSource = new CancellationTokenSource();
+        _identityOperations = new IdentityOperations(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
 
-        var cancelledLogout = Logout(
-            logOutIdentifiedUser: () => NativeLogOut(attributeSync.Task),
-            cancellationToken: cancellationTokenSource.Token);
-        await cancellationTokenSource.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledLogout);
+        _ = RunFirst();
 
-        var logout = Logout(logOutIdentifiedUser: () => NativeLogOut(attributeSync.Task));
-        attributeSync.SetResult();
-
-        Assert.Equal(CachedCustomerInfo, await logout);
-        Assert.Equal(1, _logOutCallCount);
-    }
-
-    [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Login_AfterCallThatNeverFinishes_StillRuns()
-    {
-        var identityOperations = new IdentityOperations(_logger, maximumTurnDuration: TimeSpan.FromMilliseconds(50));
-        var neverFinishedRequest = new TaskCompletionSource<string>();
-
-        _ = identityOperations.Login(() => neverFinishedRequest.Task, CancellationToken.None);
-        var customerInfo = await identityOperations.Login(() => NativeLogIn(Task.CompletedTask), CancellationToken.None);
-
-        Assert.Equal(LoggedInCustomerInfo, customerInfo);
+        Assert.Equal(NextResult, await RunNext());
     }
 
     /// <summary>
-    /// Error trackers report an unobserved task exception as an error, and nobody awaits a cancelled login any more.
+    /// Error trackers report an unobserved task exception as an error, and nobody awaits a cancelled operation any more.
     /// </summary>
     [Fact(Timeout = TimeoutMilliseconds)]
-    public async Task Login_CancelledAndFailsAfterItsTurn_LeavesNoUnobservedException()
+    public async Task Run_CancelledAndFailsAfterItsTurn_LeavesNoUnobservedException()
     {
         var isUnobserved = false;
         void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
         {
-            isUnobserved |= args.Exception.InnerException is LateLoginException;
+            isUnobserved |= args.Exception.InnerException is LateException;
         }
 
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         try
         {
-            await CancelLoginThenFailItAfterItsTurn();
+            await CancelThenFailAfterTheTurn();
             await Task.Delay(100);
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -262,24 +146,22 @@ public class IdentityOperationsTests
     }
 
     /// <summary>
-    /// Kept apart and not inlined so that no local of the test keeps the failed task alive.
+    /// Kept apart and not inlined, with a request of its own, so that nothing in the test keeps the failed task alive.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private async Task CancelLoginThenFailItAfterItsTurn()
+    private static async Task CancelThenFailAfterTheTurn()
     {
-        var identityOperations = new IdentityOperations(_logger, maximumTurnDuration: TimeSpan.FromMilliseconds(50));
-        var loginRequest = new TaskCompletionSource();
+        var identityOperations = new IdentityOperations(maximumTurnDuration: TimeSpan.FromMilliseconds(50));
+        var request = new TaskCompletionSource<string>();
         using var cancellationTokenSource = new CancellationTokenSource();
 
-        var login = identityOperations.Login(() => NativeLogIn(loginRequest.Task), cancellationTokenSource.Token);
+        var cancelled = identityOperations.Run(() => request.Task, cancellationTokenSource.Token);
         await cancellationTokenSource.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => login);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
 
-        await identityOperations.Login(() => NativeLogIn(Task.CompletedTask), CancellationToken.None);
-        loginRequest.SetException(new LateLoginException());
+        await identityOperations.Run(() => Task.FromResult(NextResult), CancellationToken.None);
+        request.SetException(new LateException());
     }
 
-    private sealed class AnonymousUserException : Exception;
-
-    private sealed class LateLoginException : Exception;
+    private sealed class LateException : Exception;
 }

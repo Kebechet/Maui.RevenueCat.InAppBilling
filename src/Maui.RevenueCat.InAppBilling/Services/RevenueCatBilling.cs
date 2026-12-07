@@ -8,7 +8,7 @@ namespace Maui.RevenueCat.InAppBilling.Services;
 public partial class RevenueCatBilling : IRevenueCatBilling
 {
     private readonly ILogger<RevenueCatBilling> _logger;
-    private readonly IdentityOperations _identityOperations;
+    private readonly IdentityOperations _identityOperations = new();
 
     private static bool _isInstanceCreated = false;
     private volatile bool _isInitialized = false;
@@ -21,7 +21,6 @@ public partial class RevenueCatBilling : IRevenueCatBilling
         }
 
         _logger = logger;
-        _identityOperations = new IdentityOperations(logger);
 
         _isInstanceCreated = true;
     }

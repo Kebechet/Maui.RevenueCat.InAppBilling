@@ -262,7 +262,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         try
         {
-            var loginResult = await _identityOperations.Login(
+            var loginResult = await _identityOperations.Run(
                 () => Purchases.SharedPurchases.LoginAsync(appUserId),
                 cancellationToken);
             var customerInfo = loginResult.CustomerInfo;
@@ -278,18 +278,44 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         try
         {
-            var customerInfo = await _identityOperations.Logout(
-                IsAnonymous,
-                () => Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.FromCacheOnly),
-                () => Purchases.SharedPurchases.LogOutAsync(),
-                x => MapError(x) == PurchaseErrorStatus.LogOutAnonymousUserError,
-                cancellationToken);
+            var customerInfo = await _identityOperations.Run(LogoutInternal, cancellationToken);
 
             return new() { Value = customerInfo?.ToCustomerInfoDto() };
         }
         catch (Exception ex)
         {
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
+        }
+    }
+
+    /// <summary>
+    /// RevenueCat refuses to log out an anonymous user, so for one this returns the cached customer info, or null when
+    /// nothing is cached.
+    /// </summary>
+    private async Task<RCCustomerInfo?> LogoutInternal()
+    {
+        if (!IsAnonymous())
+        {
+            try
+            {
+                return await Purchases.SharedPurchases.LogOutAsync();
+            }
+            catch (Exception ex) when (MapError(ex) == PurchaseErrorStatus.LogOutAnonymousUserError)
+            {
+                // The user became anonymous after the check, which is what the caller wanted.
+            }
+        }
+
+        _logger.LogDebug("Logout skipped: the RevenueCat user is already anonymous.");
+
+        try
+        {
+            return await Purchases.SharedPurchases.GetCustomerInfoAsync(CustomerInfoFetchPolicy.FromCacheOnly);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "The customer info of the already anonymous user is not cached.");
+            return null;
         }
     }
     public async partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken)
