@@ -41,6 +41,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     public partial Task<ProductIdentifiersResultDto> GetAllPurchasedIdentifiers(CancellationToken cancellationToken);
     public partial Task<PurchaseDateResultDto> GetPurchaseDateForProductIdentifier(string productIdentifier, CancellationToken cancellationToken);
     public partial Task<ManagementUrlResultDto> GetManagementSubscriptionUrl(CancellationToken cancellationToken);
+    public partial Task<ManageSubscriptionsResultDto> ShowManageSubscriptions(CancellationToken cancellationToken);
     public partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken);
     public partial Task<CustomerInfoResultDto> RestoreTransactions(CancellationToken cancellationToken);
     public partial Task<CustomerInfoResultDto> GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy, CancellationToken cancellationToken);
@@ -51,6 +52,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     public partial void SetDisplayName(string name);
     public partial void SetPhoneNumber(string phone);
     public partial void SetAttributes(IDictionary<string, string> attributes);
+    public partial void CollectDeviceIdentifiers();
 
     internal static partial void EnableDebugLogs(bool enable);
 

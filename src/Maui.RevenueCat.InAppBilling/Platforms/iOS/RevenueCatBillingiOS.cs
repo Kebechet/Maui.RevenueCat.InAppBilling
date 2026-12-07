@@ -17,6 +17,7 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 {
     private Purchases _purchases = default!;
     private RCOfferings? _cachedOfferingPackages = null;
+    private FreeTrialEligibility _freeTrialEligibility = FreeTrialEligibility.NotChecked;
 
     public partial bool IsAnonymous() => Purchases.SharedPurchases.IsAnonymous;
     public partial string GetAppUserId() => Purchases.SharedPurchases.AppUserID;
@@ -87,20 +88,32 @@ public partial class RevenueCatBilling : IRevenueCatBilling
 
     public async partial Task<OfferingsResultDto> GetOfferings(bool forceRefresh, CancellationToken cancellationToken)
     {
-        if (!forceRefresh && _cachedOfferingPackages != null)
-        {
-            return new() { Value = _cachedOfferingPackages.ToOfferingDtoList() };
-        }
-
         try
         {
-            _cachedOfferingPackages = await _purchases.GetOfferingsAsync(cancellationToken);
-            if (_cachedOfferingPackages is null)
+            if (!forceRefresh && _cachedOfferingPackages != null)
             {
+                if (!_freeTrialEligibility.IsDefinite)
+                {
+                    _freeTrialEligibility = await GetFreeTrialEligibility(_cachedOfferingPackages, cancellationToken);
+                }
+
+                return new() { Value = _cachedOfferingPackages.ToOfferingDtoList(_freeTrialEligibility.EligibleProductIdentifiers) };
+            }
+
+            var offerings = await _purchases.GetOfferingsAsync(cancellationToken);
+            if (offerings is null)
+            {
+                _cachedOfferingPackages = null;
                 return new() { Value = [] };
             }
 
-            return new() { Value = _cachedOfferingPackages.ToOfferingDtoList() };
+            // Both are cached together, once both are known: a call that arrives between the two awaits would
+            // otherwise read the new offerings with the old eligibility and show no trial to an eligible user.
+            var freeTrialEligibility = await GetFreeTrialEligibility(offerings, cancellationToken);
+            _cachedOfferingPackages = offerings;
+            _freeTrialEligibility = freeTrialEligibility;
+
+            return new() { Value = offerings.ToOfferingDtoList(freeTrialEligibility.EligibleProductIdentifiers) };
         }
         catch (Exception ex)
         {
@@ -257,6 +270,19 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
+    public async partial Task<ManageSubscriptionsResultDto> ShowManageSubscriptions(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _purchases.ShowManageSubscriptionsAsync(cancellationToken);
+
+            return new();
+        }
+        catch (Exception ex)
+        {
+            return new() { Error = LogAndMapError(ex), ErrorException = ex };
+        }
+    }
     public async partial Task<CustomerInfoResultDto> Login(string appUserId, CancellationToken cancellationToken)
     {
         try
@@ -311,6 +337,30 @@ public partial class RevenueCatBilling : IRevenueCatBilling
             return new() { Error = LogAndMapError(ex), ErrorException = ex };
         }
     }
+
+    /// <summary>
+    /// Whether the user can still start each product's free trial. Only an eligible answer keeps the trial, as in
+    /// RevenueCat's own example: an unknown one, or a failed check, would let a paywall promise a trial that StoreKit
+    /// then does not give.
+    /// </summary>
+    private async Task<FreeTrialEligibility> GetFreeTrialEligibility(RCOfferings offerings, CancellationToken cancellationToken)
+    {
+        var freeTrialProductIdentifiers = offerings.All.Values
+            .SelectMany(x => x.AvailablePackages)
+            .Select(x => x.StoreProduct)
+            .Where(x => x.IntroductoryDiscount.ToFreeTrialPeriodDto() is not null)
+            .Select(x => x.ProductIdentifier)
+            .Distinct()
+            .ToList();
+        if (!freeTrialProductIdentifiers.Any())
+        {
+            return FreeTrialEligibility.From(freeTrialProductIdentifiers, new Dictionary<string, IntroElegibilityStatus>());
+        }
+
+        var eligibilityResult = await CheckTrialOrIntroDiscountEligibility(freeTrialProductIdentifiers, cancellationToken);
+        return FreeTrialEligibility.From(freeTrialProductIdentifiers, eligibilityResult.Value);
+    }
+
     private static partial PurchaseErrorStatus MapError(Exception exception)
     {
         return exception switch
@@ -344,6 +394,10 @@ public partial class RevenueCatBilling : IRevenueCatBilling
     {
         var nsAttributes = attributes.ToNSDictionary();
         Purchases.SharedPurchases.Attribution.SetAttributes(nsAttributes);
+    }
+    public partial void CollectDeviceIdentifiers()
+    {
+        Purchases.SharedPurchases.Attribution.CollectDeviceIdentifiers();
     }
 
     public partial Task<StorefrontResultDto> GetStorefrontCountryCode(CancellationToken cancellationToken)

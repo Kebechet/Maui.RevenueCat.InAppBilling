@@ -7,6 +7,8 @@
 ![Last updated (main)](https://img.shields.io/github/last-commit/Kebechet/Maui.RevenueCat.InAppBilling/main?label=last%20updated)
 [![Twitter](https://img.shields.io/twitter/url/https/twitter.com/samuel_sidor.svg?style=social&label=Follow%20samuel_sidor)](https://x.com/samuel_sidor)
 
+> 💼 **Need a developer for a Blazor or .NET MAUI Blazor Hybrid app?** I wrote this package and contribute to .NET MAUI. [Contact me →](https://www.linkedin.com/in/samuel-sidor/)
+
 A .NET MAUI wrapper library for [RevenueCat](https://www.revenuecat.com/) in-app purchases. Provides a unified C# API that abstracts away the need for you to use platform-specific code from [Android](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling/tree/main/src/Maui.RevenueCat.Android) and [iOS](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling/tree/main/src/Maui.RevenueCat.iOS) native bindings.
 
 ## Features
@@ -77,7 +79,7 @@ RevenueCat's [Test Store](https://www.revenuecat.com/docs/test-and-launch/sandbo
 
 This wrapper ships an iOS xcframework built **from source** with the `BYPASS_SIMULATED_STORE_RELEASE_CHECK` Swift compilation flag, so a `test_…` key works on iOS Release builds too — it does **not** force-close the app. No code changes are required on your side; just pass the `test_…` key to `Initialize(...)`.
 
-On Android no such rebuild is needed: the RevenueCat SDK ships as a normal AAR (Kotlin bytecode), so its test-key check runs against the consuming app's build at runtime rather than being compiled into the library — a prebuilt AAR doesn't carry the always-on guard the prebuilt iOS framework did. Test Store support does require RevenueCat Android SDK **9.9.0+**; this binding ships upstream SDK **10.16.1** (binding package `10.16.1`), so `test_…` keys work out of the box (see issue [#95](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling/issues/95), resolved by that SDK bump). The same "don't ship a `test_` key to production" guidance applies on both platforms.
+On Android no such rebuild is needed: the RevenueCat SDK ships as a normal AAR (Kotlin bytecode), so its test-key check runs against the consuming app's build at runtime rather than being compiled into the library — a prebuilt AAR doesn't carry the always-on guard the prebuilt iOS framework did. Test Store support does require RevenueCat Android SDK **9.9.0+**; this binding ships upstream SDK **11.1.0** (binding package `11.1.0`), so `test_…` keys work out of the box in Debug builds (see issue [#95](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling/issues/95), resolved by the 10.1.2 SDK bump). In a Release build of your app, RevenueCat refuses the key with a `ConfigurationError` ("Test Store API key used in release build"). The same "don't ship a `test_` key to production" guidance applies on both platforms.
 
 See [src/Maui.RevenueCat.iOS/README.md](src/Maui.RevenueCat.iOS/README.md#test-store-api-key-support-bypass_simulated_store_release_check) for the build-time details and issue [#116](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling/issues/116) for context.
 
@@ -115,8 +117,16 @@ When offerings come back empty with a configuration error, the logs show which p
 
 | Method | Description |
 |--------|-------------|
-| `GetOfferings(bool forceRefresh = false)` | Fetch available offerings and packages. `Value` is `List<OfferingDto>` |
+| `GetOfferings(bool forceRefresh = false)` | Fetch available offerings and packages. `Value` is `List<OfferingDto>`. Each package's `Product.FreeTrialPeriod` is the free trial a purchase starts for the current user, or `null` when there is none or the user can no longer get it (see [Free trials](#free-trials)) |
 | `CheckTrialOrIntroDiscountEligibility(List<string> identifiers)` | Check eligibility for trials/intro pricing. `Value` is `Dictionary<string, IntroElegibilityStatus>`. Apple platforms only (iOS and Mac Catalyst); throws `NotImplementedException` on Android |
+
+### Free trials
+
+`ProductDto.FreeTrialPeriod` says how long the free trial is that a purchase of the product starts for the current user (`Value=2, Unit=Week` for two weeks). Show a trial on a paywall only when it is set: a user who already had the trial no longer gets it, and the store charges them at once.
+
+- **Android**: the trial of the product's default subscription option, the one a purchase of the package uses. Google Play leaves out the offers a user is not eligible for, so a user who already used a "New customer acquisition" trial gets `null`. An offer with "Developer determined" eligibility is always listed, so the wrapper cannot tell for those ([RevenueCat: Google Play offers](https://www.revenuecat.com/docs/subscription-guidance/subscription-offers/google-play-offers)).
+- **iOS and Mac Catalyst**: the product's introductory offer when it is a free trial, kept only when RevenueCat reports the user as `Eligible`. `Unknown`, `Ineligible` or a failed check gives `null`, as in [RevenueCat's own example](https://www.revenuecat.com/docs/subscription-guidance/subscription-offers). `GetOfferings()` checks eligibility when it fetches the offerings and keeps a definite answer with them until `GetOfferings(forceRefresh: true)`. While any answer is `Unknown` or the check failed, every later `GetOfferings()` asks again, so a StoreKit hiccup does not hide the trial for the rest of the session.
+- **Windows and other platforms**: always `null`.
 
 ### Purchases
 
@@ -136,6 +146,7 @@ When offerings come back empty with a configuration error, the logs show which p
 | `Logout()` | Log out and create anonymous user. `Value` is `CustomerInfoDto`. When the user is already anonymous, nothing is logged out and it succeeds with the cached customer info, so calling it twice is safe. `Value` is then null if nothing is cached |
 | `GetCustomerInfo(CustomerInfoFetchPolicy fetchPolicy = CachedOrFetched)` | Get current customer info and entitlements. `Value` is `CustomerInfoDto`. The default may return stale cached data - see [Customer Info Caching](#customer-info-caching) |
 | `GetManagementSubscriptionUrl()` | Get URL for subscription management. `Value` is `string?`; null means no store-managed subscription |
+| `ShowManageSubscriptions()` | Show the store's own subscription management screen: the App Store's sheet on iOS and Mac Catalyst, the subscription's Google Play page on Android. The result carries no `Value`. On Android it fails with `UnsupportedError` when the user has no store-managed subscription, including every Test Store subscription |
 
 ### Customer Info Caching
 
@@ -165,6 +176,22 @@ var customerInfoResult = await _revenueCat.GetCustomerInfo(CustomerInfoFetchPoli
 | `SetDisplayName(string name)` | Set user's display name |
 | `SetPhoneNumber(string phone)` | Set user's phone number |
 | `SetAttributes(IDictionary<string, string> attributes)` | Set custom attributes |
+| `CollectDeviceIdentifiers()` | Set the device's identifiers as attributes, see [Device Identifiers](#device-identifiers) |
+
+### Device Identifiers
+
+Attribution integrations such as [RevenueCat's Meta Ads integration](https://www.revenuecat.com/docs/integrations/attribution/meta-ads) use device identifiers to match a user. `CollectDeviceIdentifiers()` sets them on the current user:
+
+| Platform | Attributes |
+|----------|------------|
+| iOS, Mac Catalyst | `$idfa`, `$idfv`, `$ip`, `$deviceVersion` |
+| Android | `$gpsAdId`, `$ip`, `$deviceVersion` |
+| Windows and others | none, the call does nothing |
+
+Call it after `Initialize`. **Getting the user's consent before calling it is your responsibility.** RevenueCat's Android SDK warns against calling it in apps that target children.
+
+- iOS: `$idfa` needs your app to link the `AdSupport` framework, which the RevenueCat SDK does not link itself. From iOS 14.5 its value is usable only after the user authorizes App Tracking Transparency. The method does not show that prompt, so call it again once the user grants it.
+- Android: `$gpsAdId` is left out when there is no advertising ID to read: the user deleted it or opted out, Google Play services cannot provide it, or your app targets Android 13 or later without the `com.google.android.gms.permission.AD_ID` permission. A dependency of the Android binding declares that permission, so it is merged into your app unless you remove it. The Android ID is not collected.
 
 ## Example: Complete Purchase Flow
 
@@ -276,6 +303,7 @@ own payload:
 | `ProductIdentifiersResultDto` | `List<string>` | `GetActiveSubscriptions()`, `GetAllPurchasedIdentifiers()` |
 | `PurchaseDateResultDto` | `DateTime?` | `GetPurchaseDateForProductIdentifier()` |
 | `ManagementUrlResultDto` | `string?` | `GetManagementSubscriptionUrl()` |
+| `ManageSubscriptionsResultDto` | none (a `Result<PurchaseErrorStatus>`) | `ShowManageSubscriptions()` |
 | `StorefrontResultDto` | `string?` | `GetStorefrontCountryCode()` - empty string when the storefront is not yet known |
 | `CustomerInfoResultDto` | `CustomerInfoDto` | `Login()`, `Logout()`, `RestoreTransactions()`, `GetCustomerInfo()` |
 | `PurchaseResultDto` | `CustomerInfoDto` | `PurchaseProduct()` - carries the same payload as `CustomerInfoResultDto` plus a `Transaction`, but is a sibling of it, not a subclass |
@@ -307,7 +335,7 @@ See [PurchaseErrorStatus](src/Maui.RevenueCat.InAppBilling/Enums/PurchaseErrorSt
 
 ## Contributing
 
-Feel free to create an issue or pull request. For major changes, please open an issue first to discuss your proposal - large PRs without prior discussion may be rejected.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for what the repository accepts and how to build and test a change.
 
 ## License
 
