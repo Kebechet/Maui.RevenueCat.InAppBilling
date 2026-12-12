@@ -6,7 +6,7 @@
 	<dict>
 		<key>Headers/RevenueCat-Swift.h</key>
 		<data>
-		MXdWNirZaHX2Z3lT2173AsuryWc=
+		449QpWYTCKFyFU+ZHn5rOz31AO8=
 		</data>
 		<key>Headers/RevenueCat.h</key>
 		<data>
@@ -14,47 +14,47 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		TEFJdHuT0S9pjEJuFt3DyDHhTrI=
+		S7Vdo7AjIHh8SwKhO3bCawdEI6I=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<data>
-		4qEw0q6ECrpxSD8KJoN1n0008HA=
+		iB+5wc7i19sZ4sTcy0RPweDG6C4=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		tzhxJec+F9iASpY88sAo5XySqAg=
+		nxv2yF1i3Vx8G5aZonZ0l3CQceU=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		Mgaz6orbpVji2k9KIfWjUSEynWU=
+		HZbNULQY+FpJikv+k809weKYmdE=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		w7RPC17qJrluEqqrdFFnaMVkcLk=
+		AnbeNuYpU5PlokbZijm4MT/lKc4=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		Ha7jsdReL/Y+MmJ8Gp5zOqmJn1I=
+		35alTBetc3ynqj65gHCHRojE0Bs=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<data>
-		4qEw0q6ECrpxSD8KJoN1n0008HA=
+		iB+5wc7i19sZ4sTcy0RPweDG6C4=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		5K5rCBzCyvoUdKcw77IenDDMd6E=
+		8cpv1Bam2fVvE/M5yCgSt9dSm7o=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		bfwDLWZNbGh5PAWlxv8Y9URCwp8=
+		bRDZYKvfuhPbrJ3HnWSYWa6tT1U=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		78kGIgvt63GwEbtP9xxTA/7CG8U=
+		Bx895LRj4rVNyhktDWOU/C8YV6w=
 		</data>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		S7enJGf/erEfdLGCyc0phUjqz8M=
+		TUpacVXMjmsHI3S1dTrf+vr9Rs4=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -64,6 +64,30 @@
 		<data>
 		uqRDkW3s33psRj8H+jal4YSzsvk=
 		</data>
+		<key>checkpoints/sql/count_rule_deliveries.sql</key>
+		<data>
+		k2KLKXjEeZPHiWIU5+rG9YONOLk=
+		</data>
+		<key>checkpoints/sql/count_rule_deliveries_ever.sql</key>
+		<data>
+		nJxNQrYw2+QylAkl9II6ax6xMGY=
+		</data>
+		<key>checkpoints/sql/count_rule_deliveries_in_session.sql</key>
+		<data>
+		IFE/jKVtTPIUxAb3meqz7WJ80AU=
+		</data>
+		<key>checkpoints/sql/create_events.sql</key>
+		<data>
+		E9aFhNwywRd9+cQ7FIT+8bDFseU=
+		</data>
+		<key>checkpoints/sql/create_events_index.sql</key>
+		<data>
+		3IKgwwEythq8n76qAKWYtxi+DBc=
+		</data>
+		<key>checkpoints/sql/record_event.sql</key>
+		<data>
+		c5I88wXqsKv+cbFqgRBYRR6UPlg=
+		</data>
 	</dict>
 	<key>files2</key>
 	<dict>
@@ -71,7 +95,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			utSjZBfFp34DpZ+7h8sx9MJDcSPakpAjfra69MwaldA=
+			0xOswf/PzOd2x5Yy59PH4FQRmw5mbOCHDfQAR23wYvU=
 			</data>
 		</dict>
 		<key>Headers/RevenueCat.h</key>
@@ -85,70 +109,70 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			6YTYxzuL04tiNYPw4eqaLtTc09i0WGsFAthxq2hzAdI=
+			amTGxN/DTc/bvR9TFWzwQo9kEcdrz4EyBP+ugeRhyqc=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			iTjQWOcK85SA5lA2jTTLKAoQKw+UrDH4OI+pOk5/3rY=
+			IYXhJbo2xxVFAD4uUx2JMuYXIy7AxTY2GHL99G3QBsY=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			W1Il2wzlMyuILqZt6oAL71rMWYAszAGubRob/gJaj9M=
+			Hx2YBR3Tjm4d3T9A60bVHagGoawDMFO3Hmw/2furrpM=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			bcyAnQkpEroQnslWU1bGSqhRA1RlwIZyaDBqOQuCAOk=
+			PSf4X6jcTTzGLpvEgaMicnZxf0C2o8+Uk8TDBvJH8oU=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			NsCIm+3NBRgruTdDOZD6gPvbxSDiSw+AJfSuYXHNrvQ=
+			h52iqQnwAVeyX41s9r7Yth3qOSdzUdW6gz5AVMkqAfg=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			6YTYxzuL04tiNYPw4eqaLtTc09i0WGsFAthxq2hzAdI=
+			amTGxN/DTc/bvR9TFWzwQo9kEcdrz4EyBP+ugeRhyqc=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			qaMF3atEy3nGuMkdwM2AwqibL5Cb4/pvnDdszzWGGzI=
+			0iEyJO5EpF8tTxGEVixzeKPIwaMTTzRhUYCtR2MKow8=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			/jg6J91/3OUcmfFJOaltKelPaopPT+Cxsodcgc8lEFU=
+			PTweQ06qOfIDCzU7s8nnZoQqFm0fwUbzhErytlGjNAs=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			stNhh0raTgwh66AA957LEl4yCCoF9QIg24AD93DleR0=
+			Iqj+q492nEZ9hUQKXIPE2gObBWg8QfPBrScunOJ2Hc8=
 			</data>
 		</dict>
 		<key>Modules/RevenueCat.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			ZSWPNR8gEZ37xO6seCY5gJuqNkZizQaKUQOYFASQyhQ=
+			jM59W0ALc+8CQ/lYYD7AYAFFDLhOLlAbT3jnBRxANSU=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>
@@ -163,6 +187,48 @@
 			<key>hash2</key>
 			<data>
 			dsh2xzvzfWOylE0EkeTZpD1CDeeLZlEvzKJ6SErpLnk=
+			</data>
+		</dict>
+		<key>checkpoints/sql/count_rule_deliveries.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			CrtdwWiWc38sMQluF1eCwfl/rUCmuG8kfeeqpUvHGvE=
+			</data>
+		</dict>
+		<key>checkpoints/sql/count_rule_deliveries_ever.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			ZiDWD8M+SyqDYHUn1n+UPyehxuJdk2V8OBdSnzu2nq8=
+			</data>
+		</dict>
+		<key>checkpoints/sql/count_rule_deliveries_in_session.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			CccdrTEPBVzpcKJPF+iwra6U6b58uBUfHOoyngQiuxw=
+			</data>
+		</dict>
+		<key>checkpoints/sql/create_events.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			627yqCmdvJXI/6v5wgpvjl9YhPwP5uhhNjdHzNG5ddA=
+			</data>
+		</dict>
+		<key>checkpoints/sql/create_events_index.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			3iIydaLOtzKT6JW3tDzAT7nLADr2XCgH4gp8svBBd0w=
+			</data>
+		</dict>
+		<key>checkpoints/sql/record_event.sql</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			Zmu4vIKG29BtVTk3v8TlycABySEXrn5GploEOyArpBg=
 			</data>
 		</dict>
 	</dict>
