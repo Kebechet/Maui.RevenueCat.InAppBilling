@@ -2,6 +2,7 @@ using System;
 using Foundation;
 using ObjCRuntime;
 using StoreKit;
+using UIKit;
 
 namespace Maui.RevenueCat.iOS;
 
@@ -396,7 +397,11 @@ interface RCConfigurationBuilder
 	[Export ("withStoreKitVersion:")]
 	RCConfigurationBuilder WithStoreKitVersion (RCStoreKitVersion version);
 
-	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result("")));
+	// -(RCConfigurationBuilder * _Nonnull)withDeviceIdentifierCollectionMode:(RCDeviceIdentifierCollectionMode * _Nonnull)deviceIdentifierCollectionMode __attribute__((warn_unused_result("")));
+	[Export ("withDeviceIdentifierCollectionMode:")]
+	RCConfigurationBuilder WithDeviceIdentifierCollectionMode (RCDeviceIdentifierCollectionMode deviceIdentifierCollectionMode);
+
+	// -(RCConfigurationBuilder * _Nonnull)withAutomaticDeviceIdentifierCollectionEnabled:(BOOL)automaticDeviceIdentifierCollectionEnabled __attribute__((warn_unused_result(""))) __attribute__((deprecated("Use with(deviceIdentifierCollectionMode:): .automatic for true, .functional for false")));
 	[Export ("withAutomaticDeviceIdentifierCollectionEnabled:")]
 	RCConfigurationBuilder WithAutomaticDeviceIdentifierCollectionEnabled (bool automaticDeviceIdentifierCollectionEnabled);
 
@@ -617,6 +622,27 @@ interface RCDangerousSettings
 	// @property (readonly, nonatomic) NSUInteger hash;
 	[Export ("hash")]
 	nuint Hash { get; }
+}
+
+// @interface RCDeviceIdentifierCollectionMode : NSObject
+[BaseType (typeof(NSObject))]
+[DisableDefaultCtor]
+interface RCDeviceIdentifierCollectionMode
+{
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull automatic;
+	[Static]
+	[Export ("automatic", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Automatic { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull functional;
+	[Static]
+	[Export ("functional", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode Functional { get; }
+
+	// @property (readonly, nonatomic, strong, class) RCDeviceIdentifierCollectionMode * _Nonnull manualOnly;
+	[Static]
+	[Export ("manualOnly", ArgumentSemantic.Strong)]
+	RCDeviceIdentifierCollectionMode ManualOnly { get; }
 }
 
 
@@ -904,6 +930,56 @@ interface MediatorName
 	// @property (readonly, nonatomic) NSUInteger hash;
 	[Export ("hash")]
 	nuint Hash { get; }
+}
+
+// @interface RCMultiSeatPriceTier : NSObject
+[BaseType (typeof(NSObject))]
+[DisableDefaultCtor]
+interface RCMultiSeatPriceTier
+{
+	// @property (readonly, nonatomic) NSInteger minimumSeats;
+	[Export ("minimumSeats")]
+	nint MinimumSeats { get; }
+
+	// @property (readonly, nonatomic, strong) NSNumber * _Nullable maximumSeats;
+	[NullAllowed, Export ("maximumSeats", ArgumentSemantic.Strong)]
+	NSNumber MaximumSeats { get; }
+
+	// @property (readonly, nonatomic, strong) NSDecimalNumber * _Nonnull pricePerSeat;
+	[Export ("pricePerSeat", ArgumentSemantic.Strong)]
+	NSDecimalNumber PricePerSeat { get; }
+
+	// @property (readonly, copy, nonatomic) NSString * _Nonnull localizedPricePerSeatString;
+	[Export ("localizedPricePerSeatString")]
+	string LocalizedPricePerSeatString { get; }
+
+	// @property (readonly, copy, nonatomic) NSString * _Nullable currencyCode;
+	[NullAllowed, Export ("currencyCode")]
+	string CurrencyCode { get; }
+
+	// -(BOOL)isEqual:(id _Nullable)object __attribute__((warn_unused_result("")));
+	// @property (readonly, nonatomic) NSUInteger hash;
+	[Export ("hash")]
+	nuint Hash { get; }
+
+	// @property (readonly, copy, nonatomic) NSString * _Nonnull description;
+}
+
+// @interface RCMultiSeatTieredPricing : NSObject
+[BaseType (typeof(NSObject))]
+[DisableDefaultCtor]
+interface RCMultiSeatTieredPricing
+{
+	// @property (readonly, copy, nonatomic) NSArray<RCMultiSeatPriceTier *> * _Nonnull priceTiers;
+	[Export ("priceTiers", ArgumentSemantic.Copy)]
+	RCMultiSeatPriceTier[] PriceTiers { get; }
+
+	// -(BOOL)isEqual:(id _Nullable)object __attribute__((warn_unused_result("")));
+	// @property (readonly, nonatomic) NSUInteger hash;
+	[Export ("hash")]
+	nuint Hash { get; }
+
+	// @property (readonly, copy, nonatomic) NSString * _Nonnull description;
 }
 
 // @interface RCNonSubscriptionTransaction : NSObject
@@ -1296,6 +1372,14 @@ interface RCPurchaseParamsBuilder
 	[Export ("withIntroductoryOfferEligibilityJWS:")]
 	RCPurchaseParamsBuilder WithIntroductoryOfferEligibilityJWS (string introductoryOfferEligibilityJWS);
 
+	// -(instancetype _Nonnull)withSeats:(NSInteger)seats __attribute__((warn_unused_result(""))) __attribute__((availability(visionos, introduced=1.0))) __attribute__((availability(watchos, introduced=9.0))) __attribute__((availability(tvos, introduced=16.0))) __attribute__((availability(macos, introduced=13.0))) __attribute__((availability(ios, introduced=16.0)));
+	[Export ("withSeats:")]
+	RCPurchaseParamsBuilder WithSeats (nint seats);
+
+	// -(instancetype _Nonnull)withSuppressStoreMultiSeatInvitationSheet:(BOOL)suppressStoreMultiSeatInvitationSheet __attribute__((warn_unused_result(""))) __attribute__((availability(visionos, introduced=1.0))) __attribute__((availability(watchos, introduced=9.0))) __attribute__((availability(tvos, introduced=16.0))) __attribute__((availability(macos, introduced=13.0))) __attribute__((availability(ios, introduced=16.0)));
+	[Export ("withSuppressStoreMultiSeatInvitationSheet:")]
+	RCPurchaseParamsBuilder WithSuppressStoreMultiSeatInvitationSheet (bool suppressStoreMultiSeatInvitationSheet);
+
 	// -(RCPurchaseParams * _Nonnull)build __attribute__((warn_unused_result("")));
 	[Export ("build")]
 	RCPurchaseParams Build { get; }
@@ -1409,6 +1493,14 @@ interface RCPurchases
 	[Export ("trackCustomPaywallImpression")]
 	void TrackCustomPaywallImpression ();
 
+	// -(void)presentMultiSeatInvitationSheetForStoreProduct:(RCStoreProduct * _Nonnull)storeProduct fromViewController:(UIViewController * _Nonnull)viewController completion:(void (^ _Nonnull)(NSError * _Nullable))completionHandler __attribute__((availability(visionos, unavailable))) __attribute__((availability(tvos, unavailable))) __attribute__((availability(watchos, unavailable))) __attribute__((availability(macos, unavailable))) __attribute__((availability(ios, introduced=27.3)));
+	[Export ("presentMultiSeatInvitationSheetForStoreProduct:fromViewController:completion:")]
+	void PresentMultiSeatInvitationSheetForStoreProduct (RCStoreProduct storeProduct, UIViewController viewController, Action<NSError> completionHandler);
+
+	// -(void)presentMultiSeatInvitationSheetForPackage:(RCPackage * _Nonnull)package fromViewController:(UIViewController * _Nonnull)viewController completion:(void (^ _Nonnull)(NSError * _Nullable))completionHandler __attribute__((availability(visionos, unavailable))) __attribute__((availability(tvos, unavailable))) __attribute__((availability(watchos, unavailable))) __attribute__((availability(macos, unavailable))) __attribute__((availability(ios, introduced=27.3)));
+	[Export ("presentMultiSeatInvitationSheetForPackage:fromViewController:completion:")]
+	void PresentMultiSeatInvitationSheetForPackage (RCPackage package, UIViewController viewController, Action<NSError> completionHandler);
+
 	// @property (nonatomic, strong, class) RCPlatformInfo * _Nullable platformInfo;
 	[Static]
 	[NullAllowed, Export ("platformInfo", ArgumentSemantic.Strong)]
@@ -1438,6 +1530,45 @@ interface RCPurchases
 	[Export ("showStoreMessagesForTypes:completion:")]
 	void ShowStoreMessagesForTypes (NSSet types, Action completion);
 
+	// @property (nonatomic, class) BOOL debugLogsEnabled __attribute__((deprecated("use Purchases.logLevel instead")));
+	[Static]
+	[Export ("debugLogsEnabled")]
+	bool DebugLogsEnabled { get; set; }
+
+	// @property (nonatomic) BOOL allowSharingAppStoreAccount __attribute__((deprecated(" Configure behavior through the RevenueCat dashboard instead. If you have configured the "Legacy" restore behavior in the [RevenueCat Dashboard](app.revenuecat.com) and are currently setting this to `true`, keep this setting active. ")));
+	[Export ("allowSharingAppStoreAccount")]
+	bool AllowSharingAppStoreAccount { get; set; }
+
+	// @property (nonatomic) BOOL finishTransactions __attribute__((deprecated("Use ``purchasesAreCompletedBy`` instead.")));
+	[Export ("finishTransactions")]
+	bool FinishTransactions { get; set; }
+
+	// +(void)addAttributionData:(NSDictionary<NSString *,id> * _Nonnull)data fromNetwork:(enum RCAttributionNetwork)network __attribute__((deprecated("Use the set<NetworkId> functions instead")));
+	[Static]
+	[Export ("addAttributionData:fromNetwork:")]
+	void AddAttributionData (NSDictionary<NSString, NSObject> data, RCAttributionNetwork network);
+
+	// +(void)addAttributionData:(NSDictionary<NSString *,id> * _Nonnull)data fromNetwork:(enum RCAttributionNetwork)network forNetworkUserId:(NSString * _Nullable)networkUserId __attribute__((deprecated("Use the set<NetworkId> functions instead")));
+	[Static]
+	[Export ("addAttributionData:fromNetwork:forNetworkUserId:")]
+	void AddAttributionData (NSDictionary<NSString, NSObject> data, RCAttributionNetwork network, [NullAllowed] string networkUserId);
+
+	// -(void)getVirtualCurrenciesWithCompletion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
+	[Export ("getVirtualCurrenciesWithCompletion:")]
+	void GetVirtualCurrenciesWithCompletion (Action<RCVirtualCurrencies, NSError> completion);
+
+	// @property (readonly, nonatomic, strong) RCVirtualCurrencies * _Nullable cachedVirtualCurrencies;
+	[NullAllowed, Export ("cachedVirtualCurrencies", ArgumentSemantic.Strong)]
+	RCVirtualCurrencies CachedVirtualCurrencies { get; }
+
+	// -(void)invalidateVirtualCurrenciesCache;
+	[Export ("invalidateVirtualCurrenciesCache")]
+	void InvalidateVirtualCurrenciesCache ();
+
+	// -(void)spendVirtualCurrenciesWithAmounts:(NSDictionary<NSString *,NSNumber *> * _Nonnull)amounts reference:(NSString * _Nullable)reference completion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
+	[Export ("spendVirtualCurrenciesWithAmounts:reference:completion:")]
+	void SpendVirtualCurrenciesWithAmounts (NSDictionary<NSString, NSNumber> amounts, [NullAllowed] string reference, Action<RCVirtualCurrencies, NSError> completion);
+
 	// +(RCPurchases * _Nonnull)configureWithConfiguration:(RCConfiguration * _Nonnull)configuration;
 	[Static]
 	[Export ("configureWithConfiguration:")]
@@ -1462,45 +1593,6 @@ interface RCPurchases
 	[Static]
 	[Export ("configureWithAPIKey:appUserID:purchasesAreCompletedBy:storeKitVersion:")]
 	RCPurchases ConfigureWithAPIKey (string apiKey, [NullAllowed] string appUserID, RCPurchasesAreCompletedBy purchasesAreCompletedBy, RCStoreKitVersion storeKitVersion);
-
-	// -(void)getVirtualCurrenciesWithCompletion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
-	[Export ("getVirtualCurrenciesWithCompletion:")]
-	void GetVirtualCurrenciesWithCompletion (Action<RCVirtualCurrencies, NSError> completion);
-
-	// @property (readonly, nonatomic, strong) RCVirtualCurrencies * _Nullable cachedVirtualCurrencies;
-	[NullAllowed, Export ("cachedVirtualCurrencies", ArgumentSemantic.Strong)]
-	RCVirtualCurrencies CachedVirtualCurrencies { get; }
-
-	// -(void)invalidateVirtualCurrenciesCache;
-	[Export ("invalidateVirtualCurrenciesCache")]
-	void InvalidateVirtualCurrenciesCache ();
-
-	// -(void)spendVirtualCurrenciesWithAmounts:(NSDictionary<NSString *,NSNumber *> * _Nonnull)amounts reference:(NSString * _Nullable)reference completion:(void (^ _Nonnull)(RCVirtualCurrencies * _Nullable, NSError * _Nullable))completion;
-	[Export ("spendVirtualCurrenciesWithAmounts:reference:completion:")]
-	void SpendVirtualCurrenciesWithAmounts (NSDictionary<NSString, NSNumber> amounts, [NullAllowed] string reference, Action<RCVirtualCurrencies, NSError> completion);
-
-	// @property (nonatomic, class) BOOL debugLogsEnabled __attribute__((deprecated("use Purchases.logLevel instead")));
-	[Static]
-	[Export ("debugLogsEnabled")]
-	bool DebugLogsEnabled { get; set; }
-
-	// @property (nonatomic) BOOL allowSharingAppStoreAccount __attribute__((deprecated(" Configure behavior through the RevenueCat dashboard instead. If you have configured the "Legacy" restore behavior in the [RevenueCat Dashboard](app.revenuecat.com) and are currently setting this to `true`, keep this setting active. ")));
-	[Export ("allowSharingAppStoreAccount")]
-	bool AllowSharingAppStoreAccount { get; set; }
-
-	// @property (nonatomic) BOOL finishTransactions __attribute__((deprecated("Use ``purchasesAreCompletedBy`` instead.")));
-	[Export ("finishTransactions")]
-	bool FinishTransactions { get; set; }
-
-	// +(void)addAttributionData:(NSDictionary<NSString *,id> * _Nonnull)data fromNetwork:(enum RCAttributionNetwork)network __attribute__((deprecated("Use the set<NetworkId> functions instead")));
-	[Static]
-	[Export ("addAttributionData:fromNetwork:")]
-	void AddAttributionData (NSDictionary<NSString, NSObject> data, RCAttributionNetwork network);
-
-	// +(void)addAttributionData:(NSDictionary<NSString *,id> * _Nonnull)data fromNetwork:(enum RCAttributionNetwork)network forNetworkUserId:(NSString * _Nullable)networkUserId __attribute__((deprecated("Use the set<NetworkId> functions instead")));
-	[Static]
-	[Export ("addAttributionData:fromNetwork:forNetworkUserId:")]
-	void AddAttributionData (NSDictionary<NSString, NSObject> data, RCAttributionNetwork network, [NullAllowed] string networkUserId);
 
 	// @property (readonly, nonatomic, strong) RCPurchasesAuthentication * _Nonnull authentication;
 	[Export ("authentication", ArgumentSemantic.Strong)]
@@ -1778,6 +1870,7 @@ interface RCPurchases
 
 
 
+
 // @interface RCPlatformInfo : NSObject
 [BaseType (typeof(NSObject))]
 [DisableDefaultCtor]
@@ -1975,6 +2068,10 @@ interface RCStoreProduct : INativeObject
 	// @property (readonly, nonatomic, strong) SWIFT_AVAILABILITY(visionos,introduced=26.4) RCInstallmentsInfo * installmentsInfo __attribute__((availability(visionos, introduced=26.4))) __attribute__((availability(macos, introduced=26.4))) __attribute__((availability(watchos, introduced=26.4))) __attribute__((availability(tvos, introduced=26.4))) __attribute__((availability(ios, introduced=26.4)));
 	[Export ("installmentsInfo", ArgumentSemantic.Strong)]
 	RCInstallmentsInfo InstallmentsInfo { get; }
+
+	// @property (readonly, nonatomic, strong) SWIFT_AVAILABILITY(visionos,introduced=27.3) RCMultiSeatTieredPricing * multiSeatTieredPricing __attribute__((availability(visionos, introduced=27.3))) __attribute__((availability(watchos, introduced=27.3))) __attribute__((availability(tvos, introduced=27.3))) __attribute__((availability(macos, introduced=27.3))) __attribute__((availability(ios, introduced=27.3)));
+	[Export ("multiSeatTieredPricing", ArgumentSemantic.Strong)]
+	RCMultiSeatTieredPricing MultiSeatTieredPricing { get; }
 
 	// @property (readonly, nonatomic, strong) SWIFT_AVAILABILITY(macos,unavailable,message="'introductoryPrice' has been renamed to 'introductoryDiscount': Use StoreProductDiscount instead") SKProductDiscount * introductoryPrice __attribute__((availability(macos, unavailable))) __attribute__((availability(watchos, unavailable))) __attribute__((availability(tvos, unavailable))) __attribute__((availability(ios, unavailable)));
 	[Export ("introductoryPrice", ArgumentSemantic.Strong)]
@@ -2301,11 +2398,11 @@ interface RCSubscriptionPeriod
 	[Export ("hash")]
 	nuint Hash { get; }
 
+	// @property (readonly, copy, nonatomic) NSString * _Nonnull debugDescription;
+
 	// @property (readonly, nonatomic) NSInteger numberOfUnits __attribute__((availability(macos, unavailable))) __attribute__((availability(watchos, unavailable))) __attribute__((availability(tvos, unavailable))) __attribute__((availability(ios, unavailable)));
 	[Export ("numberOfUnits")]
 	nint NumberOfUnits { get; }
-
-	// @property (readonly, copy, nonatomic) NSString * _Nonnull debugDescription;
 }
 
 
