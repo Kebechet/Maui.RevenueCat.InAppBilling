@@ -49,12 +49,16 @@ public static class Program
         _ = typeof(RCCustomerAttribute);
         _ = typeof(RCCustomerInfo);
         _ = typeof(RCDangerousSettings);
+        _ = typeof(RCDeviceIdentifierCollectionMode);
         _ = typeof(RCEntitlementInfo);
         _ = typeof(RCEntitlementInfos);
         _ = typeof(RCIdentity);
         _ = typeof(RCIdentitySource);
         _ = typeof(RCInstallmentsInfo);
         _ = typeof(RCIntroEligibility);
+        _ = typeof(RCMultiSeatDataSharingConsentEligibility);
+        _ = typeof(RCMultiSeatPriceTier);
+        _ = typeof(RCMultiSeatTieredPricing);
         _ = typeof(RCNonSubscriptionTransaction);
         _ = typeof(RCOffering);
         _ = typeof(RCOfferings);
@@ -68,6 +72,7 @@ public static class Program
         _ = typeof(RCPurchaseParamsBuilder);
         _ = typeof(RCPurchases);
         _ = typeof(RCPurchasesAuthentication);
+        _ = typeof(RCPurchasesAuthenticationConfiguration);
         _ = typeof(RCPurchasesAuthenticationDelegate);
         _ = typeof(RCPurchasesDelegate);
         _ = typeof(RCPurchasesDiagnostics);
